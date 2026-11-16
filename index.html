@@ -1866,76 +1866,24 @@
             canvas.height = 2000;
             const ctx = canvas.getContext('2d');
 
-            // 1. Fill clean white background
+            // Fill clean white background (no extra header/footer text)
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // 2. School Name & Date
-            const schoolName = (appData.schoolInfo && appData.schoolInfo.name) ? appData.schoolInfo.name : 'โรงเรียนบ้านควนเนียง';
-            const today = new Date();
-            const thaiMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
-            const thaiDateStr = `วันที่ ${today.getDate()} เดือน ${thaiMonths[today.getMonth()]} พ.ศ. ${today.getFullYear() + 543}`;
-
-            // 3. Draw Header
-            ctx.fillStyle = '#0f172a';
-            ctx.textAlign = 'center';
-            ctx.font = 'bold 36px "Prompt", "Sarabun", sans-serif';
-            ctx.fillText(schoolName, canvas.width / 2, 100);
-
-            ctx.font = 'bold 44px "Prompt", "Sarabun", sans-serif';
-            ctx.fillStyle = isIdCard ? '#4338ca' : '#047857';
-            ctx.fillText(docTitle, canvas.width / 2, 162);
-
-            ctx.font = '500 28px "Prompt", "Sarabun", sans-serif';
-            ctx.fillStyle = '#334155';
-            ctx.fillText(`ชื่อ-นามสกุล: ${safeStudentName}     เลขที่: ${student.code || '-'}     สถานะ: ${student.status || 'ปกติ'}`, canvas.width / 2, 215);
-
-            // Header dividing line
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(100, 245);
-            ctx.lineTo(canvas.width - 100, 245);
-            ctx.stroke();
-
-            // 4. Draw Document Image in the Center with aspect ratio preservation
+            // Draw Document Image centered on A4 with aspect ratio preservation
             const docImg = new Image();
             docImg.onload = () => {
-                const maxW = 1214;
-                const maxH = 1180;
-                let imgW = docImg.width;
-                let imgH = docImg.height;
-
-                const ratio = Math.min(maxW / imgW, maxH / imgH);
-                const finalW = imgW * ratio;
-                const finalH = imgH * ratio;
+                const margin = 60;
+                const maxW = canvas.width - (margin * 2);
+                const maxH = canvas.height - (margin * 2);
+                const ratio = Math.min(maxW / docImg.width, maxH / docImg.height);
+                const finalW = docImg.width * ratio;
+                const finalH = docImg.height * ratio;
 
                 const posX = (canvas.width - finalW) / 2;
-                const posY = 270 + (maxH - finalH) / 2;
+                const posY = (canvas.height - finalH) / 2;
 
-                // Subtle frame box
-                ctx.fillStyle = '#f8fafc';
-                ctx.fillRect(posX - 6, posY - 6, finalW + 12, finalH + 12);
-                ctx.strokeStyle = '#cbd5e1';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(posX - 6, posY - 6, finalW + 12, finalH + 12);
-
-                // Draw image
                 ctx.drawImage(docImg, posX, posY, finalW, finalH);
-
-                // 5. Draw Footer Certification Box (สำเนาถูกต้อง)
-                const footerY = 1530;
-                ctx.fillStyle = '#1e293b';
-                ctx.textAlign = 'center';
-                ctx.font = 'bold 30px "Prompt", "Sarabun", sans-serif';
-                ctx.fillText('( สำเนาถูกต้อง )', canvas.width / 2, footerY);
-
-                ctx.font = '400 24px "Prompt", "Sarabun", sans-serif';
-                ctx.fillStyle = '#475569';
-                ctx.fillText('ลงชื่อ.................................................................... ผู้รับรอง', canvas.width / 2, footerY + 65);
-                ctx.fillText('(....................................................................)', canvas.width / 2, footerY + 125);
-                ctx.fillText('ตำแหน่ง....................................................................', canvas.width / 2, footerY + 185);
-                ctx.fillText(thaiDateStr, canvas.width / 2, footerY + 245);
 
                 // Export to PDF using jsPDF
                 if (window.jspdf && window.jspdf.jsPDF) {
@@ -1951,11 +1899,12 @@
                 } else {
                     // Fallback to browser print/save as PDF
                     const printWin = window.open('', '_blank');
+                    if (!printWin) return;
                     const pageData = canvas.toDataURL('image/jpeg', 0.95);
                     printWin.document.write(`
                         <html><head><title>${fileName}</title></head>
-                        <body style="margin:0;display:flex;justify-content:center;background:#f1f5f9;">
-                            <img src="${pageData}" style="width:100%;max-width:210mm;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);background:#fff;" onload="window.print();" />
+                        <body style="margin:0;display:flex;justify-content:center;background:#ffffff;">
+                            <img src="${pageData}" style="width:100%;max-width:210mm;background:#fff;" onload="window.print();" />
                         </body></html>
                     `);
                     printWin.document.close();
@@ -2010,30 +1959,27 @@
 
         function printDocumentViewer() {
             const img = document.getElementById('doc-viewer-img');
-            const title = document.getElementById('doc-viewer-title').innerText;
-            const subtitle = document.getElementById('doc-viewer-subtitle').innerText;
-            if (!img.src) return;
+            if (!img || !img.src) return;
             
             const printWindow = window.open('', '_blank');
+            if (!printWindow) return;
             printWindow.document.write(`
                 <!DOCTYPE html>
                 <html>
                 <head>
-                    <title>${title} - ${subtitle}</title>
+                    <title>พิมพ์เอกสาร</title>
                     <style>
-                        body { margin: 20px; font-family: 'Prompt', sans-serif; text-align: center; }
-                        h2 { margin-bottom: 4px; color: #1e293b; }
-                        p { margin-top: 0; color: #64748b; font-size: 14px; }
-                        img { max-width: 90%; max-height: 80vh; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 10px; }
+                        @page { size: A4 portrait; margin: 10mm; }
+                        html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #ffffff; }
+                        body { display: flex; align-items: center; justify-content: center; }
+                        img { max-width: 100%; max-height: 98vh; object-fit: contain; display: block; }
                         @media print {
-                            body { margin: 0; }
-                            img { max-width: 100%; border: none; }
+                            body { display: flex; align-items: center; justify-content: center; }
+                            img { max-width: 100%; max-height: 100%; border: none; border-radius: 0; }
                         }
                     </style>
                 </head>
                 <body>
-                    <h2>${title}</h2>
-                    <p>${subtitle}</p>
                     <img src="${img.src}" onload="window.print(); window.close();" />
                 </body>
                 </html>
