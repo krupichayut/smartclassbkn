@@ -2747,6 +2747,18 @@
         };
 
         // --- Module 5: Reports ---
+        function isDateInTerm(dateKey) {
+            const s = appData.settings || {};
+            const t1s = s.term1Start || '';
+            const t1e = s.term1End || '';
+            const t2s = s.term2Start || '';
+            const t2e = s.term2End || '';
+            if (!t1s && !t2s) return true;
+            const inTerm1 = Boolean(t1s && dateKey >= t1s && (!t1e || dateKey <= t1e));
+            const inTerm2 = Boolean(t2s && dateKey >= t2s && (!t2e || dateKey <= t2e));
+            return inTerm1 || inTerm2;
+        }
+
         function generateReport() {
             const type = document.getElementById('report-type').value;
             const typeName = document.getElementById('report-type').options[document.getElementById('report-type').selectedIndex].text;
@@ -2779,8 +2791,38 @@
             const daysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
 
             if(type === 'attendance' || type === 'milk' || type === 'brush') {
-                
-                tableHTML = `<div class="overflow-x-auto"><table class="w-full text-[11px] md:text-xs border-collapse border border-gray-400">
+                const dayMeta = [];
+                let totalWorkingDays = 0;
+
+                for(let d = 1; d <= daysInMonth; d++) {
+                    const dateKey = `${year}-${month.padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                    const dObj = new Date(parseInt(year), parseInt(month) - 1, d);
+                    const isWeekend = dObj.getDay() === 0 || dObj.getDay() === 6;
+                    const isHolidayObj = appData.holidays.find(h => h.date === dateKey);
+                    const isHoliday = Boolean(isHolidayObj && !isHolidayObj.isMakeup);
+                    const isMakeup = Boolean(isHolidayObj && isHolidayObj.isMakeup);
+                    const inTerm = isDateInTerm(dateKey);
+
+                    if((!isWeekend && !isHoliday && inTerm) || isMakeup) totalWorkingDays++;
+
+                    const bgClass = ((isWeekend || isHoliday || !inTerm) && !isMakeup) ? 'bg-gray-300' : '';
+                    dayMeta.push({ d, dateKey, bgClass });
+                }
+
+                const hasTermConfig = Boolean(appData.settings && (appData.settings.term1Start || appData.settings.term2Start));
+                const outOfTermBanner = (totalWorkingDays === 0 && hasTermConfig) ? `
+                    <div class="no-print mb-3 p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-exclamation-triangle text-amber-500 text-base"></i>
+                            <span><strong>แจ้งเตือน:</strong> เดือนนี้อยู่นอกช่วงวันเปิด-ปิดภาคเรียนที่ตั้งค่าไว้ (ตารางจึงเป็นสีเทาทั้งหมด) กรุณากรอกวันเปิด-ปิดภาคเรียนที่ 2 ในตั้งค่าระบบ</span>
+                        </div>
+                        <button type="button" onclick="switchTab('settings')" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg font-bold transition-colors cursor-pointer whitespace-nowrap">
+                            <i class="fas fa-cog mr-1"></i> ไปตั้งค่าวันเปิด-ปิดภาคเรียน
+                        </button>
+                    </div>
+                ` : '';
+
+                tableHTML = `${outOfTermBanner}<div class="overflow-x-auto"><table class="w-full text-[11px] md:text-xs border-collapse border border-gray-400">
                     <thead class="bg-gray-100">
                         <tr>
                             <th rowspan="2" class="border border-gray-400 p-1 w-8">ที่</th>
@@ -2793,37 +2835,10 @@
                     tableHTML += `<th colspan="2" class="border border-gray-400 p-1 bg-blue-50">สรุป</th>`;
                 }
                 tableHTML += `</tr><tr>`;
-                
-                let totalWorkingDays = 0;
 
-                for(let d = 1; d <= daysInMonth; d++) {
-                    const dateKey = `${year}-${month.padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                    const dObj = new Date(parseInt(year), parseInt(month) - 1, d);
-                    const isWeekend = dObj.getDay() === 0 || dObj.getDay() === 6;
-                    const isHolidayObj = appData.holidays.find(h => h.date === dateKey);
-                    const isHoliday = isHolidayObj && !isHolidayObj.isMakeup;
-                    const isMakeup = isHolidayObj && isHolidayObj.isMakeup;
-                    
-                    let inTerm = true;
-                    if (appData.settings.term1Start || appData.settings.term2Start) {
-                        inTerm = false;
-                        const dTime = dObj.getTime();
-                        const t1s = appData.settings.term1Start ? new Date(appData.settings.term1Start).getTime() : 0;
-                        const t1e = appData.settings.term1End ? new Date(appData.settings.term1End).getTime() : 9999999999999;
-                        const t2s = appData.settings.term2Start ? new Date(appData.settings.term2Start).getTime() : 0;
-                        const t2e = appData.settings.term2End ? new Date(appData.settings.term2End).getTime() : 9999999999999;
-
-                        if (t1s && dTime >= t1s && dTime <= t1e) inTerm = true;
-                        if (t2s && dTime >= t2s && dTime <= t2e) inTerm = true;
-                    }
-                    
-                    if((!isWeekend && !isHoliday && inTerm) || isMakeup) totalWorkingDays++;
-
-                    const bgClass = ((isWeekend || isHoliday || !inTerm) && !isMakeup) ? 'bg-gray-300' : '';
+                dayMeta.forEach(({ d, bgClass }) => {
                     tableHTML += `<th class="border border-gray-400 p-0.5 w-5 ${bgClass}" ${bgClass ? 'style="background-color: #d1d5db !important;"' : ''}>${d}</th>`;
-                }
-
-                if(totalWorkingDays === 0) totalWorkingDays = 1; 
+                });
 
                 if(type === 'attendance') {
                     tableHTML += `
@@ -2852,28 +2867,7 @@
                         <td class="border border-gray-400 p-1 text-center">${student.code}</td>
                         <td class="border border-gray-400 p-1 whitespace-nowrap min-w-[max-content] text-left">${nameDisp}</td>`;
 
-                    for(let d = 1; d <= daysInMonth; d++) {
-                        const dateKey = `${year}-${month.padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                        const dObj = new Date(parseInt(year), parseInt(month) - 1, d);
-                        const isWeekend = dObj.getDay() === 0 || dObj.getDay() === 6;
-                        const isHolidayObj = appData.holidays.find(h => h.date === dateKey);
-                        const isHoliday = isHolidayObj && !isHolidayObj.isMakeup;
-                        const isMakeup = isHolidayObj && isHolidayObj.isMakeup;
-
-                        let inTerm = true;
-                        if (appData.settings.term1Start || appData.settings.term2Start) {
-                            inTerm = false;
-                            const dTime = dObj.getTime();
-                            const t1s = appData.settings.term1Start ? new Date(appData.settings.term1Start).getTime() : 0;
-                            const t1e = appData.settings.term1End ? new Date(appData.settings.term1End).getTime() : 9999999999999;
-                            const t2s = appData.settings.term2Start ? new Date(appData.settings.term2Start).getTime() : 0;
-                            const t2e = appData.settings.term2End ? new Date(appData.settings.term2End).getTime() : 9999999999999;
-
-                            if (t1s && dTime >= t1s && dTime <= t1e) inTerm = true;
-                            if (t2s && dTime >= t2s && dTime <= t2e) inTerm = true;
-                        }
-
-                        const bgClass = ((isWeekend || isHoliday || !inTerm) && !isMakeup) ? 'bg-gray-300' : '';
+                    dayMeta.forEach(({ dateKey, bgClass }) => {
                         
                         let cellContent = '';
                         const rec = appData.dailyRecords[dateKey] ? appData.dailyRecords[dateKey][student.id] : null;
@@ -2913,11 +2907,11 @@
                         let clickAction = isTransferred ? `class="border border-gray-400 p-0 text-center font-bold text-[10px] bg-gray-50 cursor-not-allowed ${bgClass}"` : `onclick="toggleReportCell('${type}', '${dateKey}', '${student.id}')" class="border border-gray-400 p-0 text-center font-bold text-[10px] cursor-pointer hover:bg-yellow-200 transition-colors duration-150 ${bgClass}"`;
 
                         tableHTML += `<td ${clickAction} style="${textStyle}">${cellContent}</td>`;
-                    }
+                    });
 
                     if(type === 'attendance') {
                         const totalPresent = present + late;
-                        const percent = calculatePercentage(totalPresent, totalWorkingDays);
+                        const percentDisp = totalWorkingDays > 0 ? `${calculatePercentage(totalPresent, totalWorkingDays)}%` : '-';
                         tableHTML += `
                             <td class="border border-gray-400 p-1 text-center bg-green-50">${present}</td>
                             <td class="border border-gray-400 p-1 text-center bg-orange-50">${late}</td>
@@ -2925,13 +2919,13 @@
                             <td class="border border-gray-400 p-1 text-center bg-red-50">${absent}</td>
                             <td class="border border-gray-400 p-1 text-center bg-blue-100 text-blue-700">${totalMilk}</td>
                             <td class="border border-gray-400 p-1 text-center bg-teal-100 text-teal-700">${totalBrush}</td>
-                            <td class="border border-gray-400 p-1 text-center font-bold bg-gray-100">${percent}%</td>
+                            <td class="border border-gray-400 p-1 text-center font-bold bg-gray-100">${percentDisp}</td>
                         `;
                     } else {
-                        const percent = calculatePercentage(actionCount, totalWorkingDays);
+                        const percentDisp = totalWorkingDays > 0 ? `${calculatePercentage(actionCount, totalWorkingDays)}%` : '-';
                         tableHTML += `
                             <td class="border border-gray-400 p-1 text-center bg-blue-50">${actionCount}</td>
-                            <td class="border border-gray-400 p-1 text-center font-bold bg-gray-100">${percent}%</td>
+                            <td class="border border-gray-400 p-1 text-center font-bold bg-gray-100">${percentDisp}</td>
                         `;
                     }
                     tableHTML += `</tr>`;
