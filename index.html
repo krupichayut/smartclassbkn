@@ -569,7 +569,7 @@
                         <p class="text-[#213A58]">เช็คชื่อ ดื่มนม และแปรงฟัน</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="markAllDailyComplete(document.getElementById('daily-date').value || getTodayString())" class="px-3.5 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all hover:shadow flex items-center gap-1.5 cursor-pointer">
+                        <button type="button" id="btn-daily-pass-all" onclick="markAllDailyComplete(document.getElementById('daily-date').value || getTodayString())" class="px-3.5 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all hover:shadow flex items-center gap-1.5 cursor-pointer">
                             <i class="fas fa-check-double"></i> ผ่านทั้งหมด (มา+นม+แปรง)
                         </button>
                         <div class="flex items-center space-x-2">
@@ -823,10 +823,48 @@
 
             <!-- Tab: Holidays -->
             <section id="tab-holidays" class="tab-content hidden fade-in">
-                <header class="mb-6 mt-8 md:mt-0">
-                    <h2 class="text-2xl font-bold text-[#15919B]"><i class="fas fa-umbrella-beach mr-2"></i> ตั้งค่าว้นหยุด / วันชดเชย</h2>
-                    <p class="text-[#213A58]">ระบบจะปิดการเช็คชื่อในวันหยุด และเปิดให้เช็คชื่อปกติในวันชดเชย</p>
+                <header class="mb-6 mt-8 md:mt-0 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-[#15919B]"><i class="fas fa-umbrella-beach mr-2"></i> ตั้งค่าวันหยุด / วันชดเชย</h2>
+                        <p class="text-[#213A58]">ซิงก์ปฏิทินวันหยุดราชการอัตโนมัติ มีผลกับหน้าภาพรวม เช็คชื่อ และรายงานทั้งหมด</p>
+                    </div>
                 </header>
+
+                <!-- Auto-Sync Official Thai Government Holidays Panel -->
+                <div class="glass-panel p-5 rounded-2xl mb-6 border border-indigo-100/80 bg-gradient-to-r from-indigo-50/50 via-white to-teal-50/40">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg shadow-inner flex-shrink-0">
+                                <i class="fas fa-landmark"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-base flex flex-wrap items-center gap-2">
+                                    ปฏิทินวันหยุดราชการไทยอัตโนมัติ
+                                    <span class="text-[11px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">ซิงก์ครบทุกโมดูล</span>
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">ดึงวันหยุดนักขัตฤกษ์ราชการ + วันสำคัญทางศาสนา + วันหยุดชดเชย (ไม่ทับวันเรียนชดเชยหรือวันหยุดที่คุณครูเพิ่มเอง)</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="official-holiday-year" aria-label="เลือกปี พ.ศ. สำหรับดึงวันหยุดราชการ" class="glass-input px-3 py-2 rounded-xl text-sm font-bold text-slate-700">
+                                <option value="2025">พ.ศ. 2568 (2025)</option>
+                                <option value="2026" selected>พ.ศ. 2569 (2026)</option>
+                                <option value="2027">พ.ศ. 2570 (2027)</option>
+                                <option value="2028">พ.ศ. 2571 (2028)</option>
+                                <option value="2029">พ.ศ. 2572 (2029)</option>
+                                <option value="2030">พ.ศ. 2573 (2030)</option>
+                                <option value="2031">พ.ศ. 2574 (2031)</option>
+                                <option value="2032">พ.ศ. 2575 (2032)</option>
+                            </select>
+                            <button type="button" onclick="syncOfficialHolidaysFromUI()" class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-700 hover:to-teal-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm hover:shadow transition-all flex items-center gap-1.5 cursor-pointer">
+                                <i class="fas fa-sync-alt"></i> ดึงวันหยุดราชการปีนี้
+                            </button>
+                            <button type="button" onclick="clearOfficialHolidaysForYear()" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer" title="ลบเฉพาะวันหยุดราชการที่ระบบดึงให้อัตโนมัติของปีที่เลือก">
+                                <i class="fas fa-eraser"></i> ล้างของปีนี้
+                            </button>
+                        </div>
+                    </div>
+                </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="glass-panel p-6 rounded-2xl lg:col-span-1 h-fit">
@@ -858,6 +896,10 @@
                     </div>
                     
                     <div class="glass-panel rounded-2xl overflow-hidden lg:col-span-2">
+                        <div class="px-4 md:px-6 pt-4 md:pt-5 pb-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">รายการวันหยุดและวันชดเชย</span>
+                            <div id="holidays-year-filter" class="flex flex-wrap gap-1.5"></div>
+                        </div>
                         <div class="overflow-x-auto p-4 md:p-6" id="holidays-list-container">
                             <!-- JS injected Holiday list -->
                         </div>
@@ -1235,6 +1277,7 @@
                 const reportMonthEl = document.getElementById('report-month');
                 if(reportMonthEl) reportMonthEl.value = getMonthString();
                 
+                autoSyncOfficialHolidays();
                 loadSettings();
                 switchTab('dashboard');
             }
@@ -1383,7 +1426,21 @@
             const absentList = document.getElementById('dash-absent-list');
             absentList.innerHTML = '';
             
-            if (appData.dailyRecords && appData.dailyRecords[today]) {
+            const todayHolidayObj = (appData.holidays || []).find(h => h.date === today);
+            const isTodayHoliday = Boolean(todayHolidayObj && !todayHolidayObj.isMakeup);
+            const isTodayMakeup = Boolean(todayHolidayObj && todayHolidayObj.isMakeup);
+
+            if (isTodayHoliday) {
+                absentList.innerHTML = `
+                    <li class="p-4 bg-rose-50 rounded-2xl border border-rose-200 text-rose-700 flex items-center gap-3 shadow-xs">
+                        <div class="w-10 h-10 rounded-xl bg-white text-rose-500 flex items-center justify-center text-lg shadow-xs flex-shrink-0"><i class="fas fa-umbrella-beach"></i></div>
+                        <div>
+                            <div class="text-sm font-bold">วันนี้เป็น${todayHolidayObj.isOfficial ? 'วันหยุดราชการ' : 'วันหยุดพิเศษ'}</div>
+                            <div class="text-xs text-rose-600 mt-0.5">${todayHolidayObj.name} (ระบบปิดการเช็คชื่ออัตโนมัติ)</div>
+                        </div>
+                    </li>
+                `;
+            } else if (appData.dailyRecords && appData.dailyRecords[today]) {
                 const records = appData.dailyRecords[today];
                 appData.students.forEach(student => {
                     const rec = records[student.id];
@@ -1405,6 +1462,13 @@
                         }
                     }
                 });
+            } else if (isTodayMakeup) {
+                absentList.innerHTML = `
+                    <li class="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-700 flex items-center justify-between gap-3">
+                        <span class="text-sm font-bold"><i class="fas fa-school mr-1.5"></i> วันนี้เป็นวันเรียนชดเชย: ${todayHolidayObj.name}</span>
+                        <button type="button" onclick="jumpToMakeupAttendance('${today}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap">ลงเวลาเรียน</button>
+                    </li>
+                `;
             } else {
                 absentList.innerHTML = `<li class="text-sm text-slate-500 italic p-4 text-center">ยังไม่มีการบันทึกข้อมูลในวันนี้</li>`;
             }
@@ -1415,7 +1479,7 @@
             const percent = totalStudents > 0 ? Math.round((presentCount / totalStudents) * 100) : 0;
             document.getElementById('dash-present-percent').innerText = `(${percent}%)`;
             
-            if(absentCount === 0 && appData.dailyRecords && appData.dailyRecords[today]) {
+            if(!isTodayHoliday && absentCount === 0 && appData.dailyRecords && appData.dailyRecords[today]) {
                 absentList.innerHTML = `<li class="text-sm text-emerald-600 font-bold p-4 bg-emerald-50 rounded-2xl border border-emerald-100 flex items-center justify-center gap-2"><i class="fas fa-check-circle"></i> วันนี้นักเรียนมาครบทุกคน</li>`;
             }
         }
@@ -1462,7 +1526,14 @@
                 holidayBanner.classList.add('hidden');
             }
 
-            if (!appData.dailyRecords[selectedDate]) {
+            const passAllBtn = document.getElementById('btn-daily-pass-all');
+            if (passAllBtn) {
+                passAllBtn.disabled = Boolean(isHoliday);
+                passAllBtn.classList.toggle('opacity-40', Boolean(isHoliday));
+                passAllBtn.classList.toggle('cursor-not-allowed', Boolean(isHoliday));
+            }
+
+            if (!isHoliday && !appData.dailyRecords[selectedDate]) {
                 appData.dailyRecords[selectedDate] = {};
                 let hasChanges = false;
                 appData.students.forEach(s => {
@@ -1476,7 +1547,7 @@
                 if(hasChanges) saveData();
             }
 
-            const records = appData.dailyRecords[selectedDate];
+            const records = appData.dailyRecords[selectedDate] || {};
             const students = [...appData.students].sort((a, b) => parseInt(a.code) - parseInt(b.code));
 
             // Column Headers for Bento
@@ -1627,6 +1698,8 @@
 
         // --- Quick Pass & Document Vault Helpers ---
         function markAllAttendance(date, statusVal) {
+            const hObj = (appData.holidays || []).find(h => h.date === date);
+            if (hObj && !hObj.isMakeup) return;
             if(!appData.dailyRecords[date]) return;
             appData.students.forEach(s => {
                 if(s.status === 'ย้ายออก') return;
@@ -1641,6 +1714,8 @@
         }
 
         function markAllDailyComplete(date) {
+            const hObj = (appData.holidays || []).find(h => h.date === date);
+            if (hObj && !hObj.isMakeup) return;
             if(!appData.dailyRecords[date]) {
                 appData.dailyRecords[date] = {};
             }
@@ -2473,19 +2548,241 @@
             }
         }
 
-        // --- Module 4: Holidays ---
+        // --- Module 4: Holidays & Official Thai Government Calendar Engine ---
+        let selectedHolidayYearFilter = 'all';
+
+        const THAI_LUNAR_AND_SPECIAL_HOLIDAYS = {
+            2025: [
+                { date: '2025-02-12', name: 'วันมาฆบูชา' },
+                { date: '2025-05-09', name: 'วันพืชมงคล' },
+                { date: '2025-05-11', name: 'วันวิสาขบูชา' },
+                { date: '2025-07-10', name: 'วันอาสาฬหบูชา' },
+                { date: '2025-07-11', name: 'วันเข้าพรรษา' }
+            ],
+            2026: [
+                { date: '2026-01-02', name: 'วันหยุดราชการเพิ่มเป็นกรณีพิเศษ (มติ ครม.)', noSubstitute: true },
+                { date: '2026-03-03', name: 'วันมาฆบูชา' },
+                { date: '2026-05-13', name: 'วันพืชมงคล' },
+                { date: '2026-05-31', name: 'วันวิสาขบูชา' },
+                { date: '2026-07-29', name: 'วันอาสาฬหบูชา' },
+                { date: '2026-07-30', name: 'วันเข้าพรรษา' }
+            ],
+            2027: [
+                { date: '2027-02-21', name: 'วันมาฆบูชา' },
+                { date: '2027-05-20', name: 'วันวิสาขบูชา' },
+                { date: '2027-07-18', name: 'วันอาสาฬหบูชา' },
+                { date: '2027-07-19', name: 'วันเข้าพรรษา' }
+            ],
+            2028: [
+                { date: '2028-02-10', name: 'วันมาฆบูชา' },
+                { date: '2028-05-08', name: 'วันวิสาขบูชา' },
+                { date: '2028-07-06', name: 'วันอาสาฬหบูชา' },
+                { date: '2028-07-07', name: 'วันเข้าพรรษา' }
+            ],
+            2029: [
+                { date: '2029-02-27', name: 'วันมาฆบูชา' },
+                { date: '2029-05-27', name: 'วันวิสาขบูชา' },
+                { date: '2029-07-25', name: 'วันอาสาฬหบูชา' },
+                { date: '2029-07-26', name: 'วันเข้าพรรษา' }
+            ]
+        };
+
+        function getOfficialThaiHolidays(adYear) {
+            const y = parseInt(adYear, 10);
+            if (isNaN(y) || y < 2000 || y > 2100) return [];
+
+            // Official Thai government fixed holidays (excluding Labor Day May 1 which is non-gov)
+            const baseList = [
+                { date: `${y}-01-01`, name: 'วันขึ้นปีใหม่' },
+                { date: `${y}-04-06`, name: 'วันจักรี' },
+                { date: `${y}-04-13`, name: 'วันสงกรานต์' },
+                { date: `${y}-04-14`, name: 'วันสงกรานต์' },
+                { date: `${y}-04-15`, name: 'วันสงกรานต์' },
+                { date: `${y}-05-04`, name: 'วันฉัตรมงคล' },
+                { date: `${y}-06-03`, name: 'วันเฉลิมพระชนมพรรษาสมเด็จพระนางเจ้าฯ พระบรมราชินี' },
+                { date: `${y}-07-28`, name: 'วันเฉลิมพระชนมพรรษาพระบาทสมเด็จพระเจ้าอยู่หัว' },
+                { date: `${y}-08-12`, name: 'วันเฉลิมพระชนมพรรษาสมเด็จพระบรมราชชนนีพันปีหลวง และวันแม่แห่งชาติ' },
+                { date: `${y}-10-13`, name: 'วันนวมินทรมหาราช' },
+                { date: `${y}-10-23`, name: 'วันปิยมหาราช' },
+                { date: `${y}-12-05`, name: 'วันคล้ายวันพระบรมราชสมภพ ร.9 วันชาติ และวันพ่อแห่งชาติ' },
+                { date: `${y}-12-10`, name: 'วันรัฐธรรมนูญ' },
+                { date: `${y}-12-31`, name: 'วันสิ้นปี' }
+            ];
+
+            const lunarExtras = THAI_LUNAR_AND_SPECIAL_HOLIDAYS[y] || [];
+            const combined = [...baseList, ...lunarExtras].sort((a, b) => a.date.localeCompare(b.date));
+
+            const occupied = new Set(combined.map(item => item.date));
+            const substitutes = [];
+
+            const formatYMD = (dObj) => {
+                const yy = dObj.getFullYear();
+                const mm = String(dObj.getMonth() + 1).padStart(2, '0');
+                const dd = String(dObj.getDate()).padStart(2, '0');
+                return `${yy}-${mm}-${dd}`;
+            };
+
+            combined.forEach(item => {
+                if (item.noSubstitute) return;
+                const [yy, mm, dd] = item.date.split('-').map(Number);
+                const dObj = new Date(yy, mm - 1, dd);
+                const dow = dObj.getDay();
+                if (dow === 0 || dow === 6) {
+                    const nextDay = new Date(yy, mm - 1, dd);
+                    do {
+                        nextDay.setDate(nextDay.getDate() + 1);
+                    } while (nextDay.getDay() === 0 || nextDay.getDay() === 6 || occupied.has(formatYMD(nextDay)));
+                    // Keep substitutes within the same calendar year (Dec 31 sub belongs to Jan next year)
+                    if (nextDay.getFullYear() === y) {
+                        const subKey = formatYMD(nextDay);
+                        occupied.add(subKey);
+                        const subName = item.name.startsWith('วัน') ? `ชดเชย${item.name}` : `ชดเชย ${item.name}`;
+                        substitutes.push({ date: subKey, name: subName });
+                    }
+                }
+            });
+
+            return [...combined, ...substitutes]
+                .map(({ date, name }) => ({ date, name, isOfficial: true, isMakeup: false, makeupForDate: '' }))
+                .sort((a, b) => a.date.localeCompare(b.date));
+        }
+
+        function syncOfficialHolidays(adYear, { silent = false, force = false } = {}) {
+            const y = parseInt(adYear, 10);
+            if (isNaN(y)) return { added: 0, skipped: 0 };
+
+            appData.holidays = appData.holidays || [];
+            appData.settings = appData.settings || {};
+            appData.settings.syncedHolidayYears = appData.settings.syncedHolidayYears || [];
+
+            if (!force && appData.settings.syncedHolidayYears.includes(y)) {
+                return { added: 0, skipped: 0, alreadySynced: true };
+            }
+
+            const officialList = getOfficialThaiHolidays(y);
+            let added = 0;
+            let skipped = 0;
+
+            officialList.forEach((item, idx) => {
+                const exists = appData.holidays.some(h => h.date === item.date);
+                if (exists) {
+                    skipped++;
+                } else {
+                    appData.holidays.push({
+                        id: `official-${item.date}-${idx}`,
+                        date: item.date,
+                        name: item.name,
+                        isOfficial: true,
+                        isMakeup: false,
+                        makeupForDate: ''
+                    });
+                    added++;
+                }
+            });
+
+            if (!appData.settings.syncedHolidayYears.includes(y)) {
+                appData.settings.syncedHolidayYears.push(y);
+            }
+
+            if (added > 0 || !silent) {
+                saveData();
+            }
+
+            if (!silent) {
+                selectedHolidayYearFilter = String(y);
+                renderHolidays();
+                const hasLunar = Boolean(THAI_LUNAR_AND_SPECIAL_HOLIDAYS[y]);
+                const note = hasLunar ? '' : ' (ปีนี้มีเฉพาะวันหยุดราชการประจำปีและวันชดเชย สามารถเพิ่มวันพระพุทธศาสนาเพิ่มเติมได้เอง)';
+                showConfirm(
+                    'ดึงปฏิทินวันหยุดราชการสำเร็จ',
+                    `ซิงก์วันหยุดราชการปี พ.ศ. ${y + 543} เรียบร้อยแล้ว เพิ่มใหม่ ${added} วัน (ข้ามวันที่มีอยู่แล้ว ${skipped} วัน)${note}`,
+                    null
+                );
+                document.getElementById('confirm-cancel')?.classList.add('hidden');
+            }
+            return { added, skipped };
+        }
+
+        function autoSyncOfficialHolidays() {
+            const currentYear = new Date().getFullYear();
+            const yearsToSync = new Set([currentYear]);
+            const settingsYearBE = parseInt(appData.settings && appData.settings.year, 10);
+            if (!isNaN(settingsYearBE) && settingsYearBE > 2500 && settingsYearBE < 2650) {
+                yearsToSync.add(settingsYearBE - 543);
+            }
+            yearsToSync.forEach(y => syncOfficialHolidays(y, { silent: true, force: false }));
+        }
+
+        function syncOfficialHolidaysFromUI() {
+            const yearEl = document.getElementById('official-holiday-year');
+            const adYear = yearEl ? parseInt(yearEl.value, 10) : new Date().getFullYear();
+            syncOfficialHolidays(adYear, { silent: false, force: true });
+        }
+
+        function clearOfficialHolidaysForYear() {
+            const yearEl = document.getElementById('official-holiday-year');
+            const adYear = yearEl ? parseInt(yearEl.value, 10) : new Date().getFullYear();
+            const prefix = `${adYear}-`;
+            const count = (appData.holidays || []).filter(h => h.isOfficial && h.date.startsWith(prefix)).length;
+            if (count === 0) {
+                showConfirm('ไม่พบรายการ', `ไม่มีวันหยุดราชการอัตโนมัติของปี พ.ศ. ${adYear + 543} ให้ล้าง`, null);
+                document.getElementById('confirm-cancel')?.classList.add('hidden');
+                return;
+            }
+            showConfirm('ล้างวันหยุดราชการอัตโนมัติ', `ยืนยันลบวันหยุดราชการอัตโนมัติของปี พ.ศ. ${adYear + 543} จำนวน ${count} วัน? (วันหยุดพิเศษและวันเรียนชดเชยที่คุณครูเพิ่มเองจะยังคงอยู่)`, () => {
+                appData.holidays = appData.holidays.filter(h => !(h.isOfficial && h.date.startsWith(prefix)));
+                saveData();
+                renderHolidays();
+            });
+        }
+
+        function setHolidayYearFilter(yearStr) {
+            selectedHolidayYearFilter = yearStr;
+            renderHolidays();
+        }
+
         function renderHolidays() {
             const listContainer = document.getElementById('holidays-list-container');
+            const filterContainer = document.getElementById('holidays-year-filter');
+            const yearSelect = document.getElementById('official-holiday-year');
+            if (yearSelect && !yearSelect.dataset.initialized) {
+                const curYear = String(new Date().getFullYear());
+                if ([...yearSelect.options].some(o => o.value === curYear)) yearSelect.value = curYear;
+                yearSelect.dataset.initialized = 'true';
+            }
+
             listContainer.innerHTML = '';
-            
-            if(appData.holidays.length === 0) {
-                listContainer.innerHTML = `<div class="text-center p-8 text-slate-400 italic font-medium">ยังไม่มีข้อมูลวันหยุดพิเศษ</div>`;
+
+            const allHolidays = [...(appData.holidays || [])].sort((a, b) => a.date.localeCompare(b.date));
+            const years = [...new Set(allHolidays.map(h => (h.date || '').slice(0, 4)).filter(Boolean))].sort();
+
+            if (filterContainer) {
+                const pill = (val, label) => {
+                    const active = selectedHolidayYearFilter === val;
+                    const cls = active
+                        ? 'bg-[#15919B] text-white shadow-xs'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-600';
+                    return `<button type="button" onclick="setHolidayYearFilter('${val}')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${cls}">${label}</button>`;
+                };
+                filterContainer.innerHTML = pill('all', `ทั้งหมด (${allHolidays.length})`) +
+                    years.map(y => {
+                        const cnt = allHolidays.filter(h => h.date.startsWith(y)).length;
+                        return pill(y, `ปี ${parseInt(y, 10) + 543} (${cnt})`);
+                    }).join('');
+            }
+
+            const filteredHolidays = selectedHolidayYearFilter === 'all'
+                ? allHolidays
+                : allHolidays.filter(h => (h.date || '').startsWith(selectedHolidayYearFilter));
+
+            if(filteredHolidays.length === 0) {
+                listContainer.innerHTML = `<div class="text-center p-8 text-slate-400 italic font-medium">ยังไม่มีข้อมูลวันหยุดในเงื่อนไขที่เลือก</div>`;
                 return;
             }
 
             const activeStudentsCount = appData.students.filter(s => s.status !== 'ย้ายออก').length;
 
-            appData.holidays.sort((a, b) => a.date.localeCompare(b.date)).forEach(h => {
+            filteredHolidays.forEach(h => {
                 let badgeHTML = '';
                 let actionBtnHTML = '';
                 let iconHTML = '';
@@ -2521,9 +2818,13 @@
                             <i class="fas fa-edit"></i> <span class="hidden sm:inline">ลงเวลาเรียน</span>
                         </button>
                     `;
+                } else if (h.isOfficial) {
+                    borderClass = 'border-indigo-100/80 hover:border-indigo-200';
+                    iconHTML = `<div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl shadow-inner flex-shrink-0"><i class="fas fa-landmark"></i></div>`;
+                    badgeHTML = `<span class="text-xs ml-2 bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full font-bold border border-indigo-200">🏛️ วันหยุดราชการ</span>`;
                 } else {
                     iconHTML = `<div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-xl shadow-inner flex-shrink-0"><i class="fas fa-calendar-day"></i></div>`;
-                    badgeHTML = `<span class="text-xs ml-2 bg-rose-50 text-rose-600 px-2.5 py-0.5 rounded-full font-bold border border-rose-100">วันหยุด</span>`;
+                    badgeHTML = `<span class="text-xs ml-2 bg-rose-50 text-rose-600 px-2.5 py-0.5 rounded-full font-bold border border-rose-100">วันหยุดพิเศษ</span>`;
                 }
 
                 const row = document.createElement('div');
@@ -2939,7 +3240,7 @@
                 if(monthHolidays.length > 0) {
                     const notes = monthHolidays.map(h => `วันที่ ${parseInt(h.date.split('-')[2])} (${h.name})`).join(', ');
                     holidayText = `<div class="mt-2 text-[11px] text-gray-800 w-full text-left bg-gray-50 p-1.5 border border-gray-300 rounded">
-                        <strong>หมายเหตุวันหยุดพิเศษ:</strong> ${notes}
+                        <strong>หมายเหตุวันหยุดราชการ / วันหยุดพิเศษ:</strong> ${notes}
                     </div>`;
                 }
 
@@ -3207,6 +3508,7 @@
 
         function saveSettings(e) {
             e.preventDefault();
+            const prevSyncedYears = (appData.settings && appData.settings.syncedHolidayYears) ? appData.settings.syncedHolidayYears : [];
             appData.settings = {
                 schoolName: document.getElementById('set-school').value,
                 room: document.getElementById('set-room').value,
@@ -3216,12 +3518,14 @@
                 term2Start: document.getElementById('set-term2-start').value,
                 term2End: document.getElementById('set-term2-end').value,
                 logo: tempLogoData,
+                syncedHolidayYears: prevSyncedYears,
                 signers: [
                     document.getElementById('set-sign1').value,
                     document.getElementById('set-sign2').value,
                     document.getElementById('set-sign3').value
                 ]
             };
+            autoSyncOfficialHolidays();
             saveData();
             loadSettings();
             
