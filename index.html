@@ -1108,6 +1108,9 @@
         const LOCAL_STORAGE_KEY = 'smartclass_data';
         let hasSyncedWithCloud = false;
         let saveQueue = Promise.resolve();
+        let localRevision = 0;
+        let saveDebounceTimer = null;
+        let pendingReplaceCloud = false;
 
         // Safe Cloud Merge: prevents stale LocalStorage / offline device from wiping other dates on Supabase
         function mergeClassroomData(cloudData, localData, preferLocal = true) {
@@ -1121,7 +1124,8 @@
                     if (!merged[k]) {
                         merged[k] = loc[k];
                     } else if (preferLocal) {
-                        merged[k] = { ...merged[k], ...loc[k] };
+                        // Replace this date/month with local state so cell deletions work cleanly
+                        merged[k] = loc[k];
                     }
                 });
                 return merged;
@@ -1343,36 +1347,46 @@
             }
         }
 
-        // Save Data to Supabase and LocalStorage (Serialized + Safe Cloud Merge)
-        function saveData() {
-            // 1. Always save immediately to LocalStorage as a reliable backup
-            try {
-                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
-            } catch(e) {
-                console.error('Failed to save to LocalStorage:', e);
-            }
-
-            // 2. Queue serialized Safe Cloud Merge save to Supabase
+        // Save Data to Supabase and LocalStorage (Debounced + Non-Clobbering Safe Cloud Merge)
+        function flushCloudSave() {
             if (!supabaseClient) return Promise.resolve();
-            const snapshotToSave = JSON.parse(JSON.stringify(appData));
 
             saveQueue = saveQueue.then(async () => {
+                const revAtStart = localRevision;
+                const shouldReplace = pendingReplaceCloud;
+                pendingReplaceCloud = false;
+                const snapshotToSave = JSON.parse(JSON.stringify(appData));
+
                 try {
                     let payloadToSave = snapshotToSave;
 
-                    // Fetch latest cloud record first and merge so no other device's dates are ever wiped
-                    const { data: latestRow, error: fetchErr } = await supabaseClient
-                        .from('classroom_data')
-                        .select('data')
-                        .eq('id', 1)
-                        .maybeSingle();
+                    if (!shouldReplace) {
+                        // Fetch latest cloud record first and merge so no other device's dates are ever wiped
+                        const { data: latestRow, error: fetchErr } = await supabaseClient
+                            .from('classroom_data')
+                            .select('data')
+                            .eq('id', 1)
+                            .maybeSingle();
 
-                    if (!fetchErr && latestRow && latestRow.data) {
-                        payloadToSave = mergeClassroomData(latestRow.data, snapshotToSave, hasSyncedWithCloud);
-                        appData = payloadToSave;
-                        try {
-                            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
-                        } catch (e) {}
+                        if (!fetchErr && latestRow && latestRow.data) {
+                            payloadToSave = mergeClassroomData(latestRow.data, snapshotToSave, hasSyncedWithCloud);
+
+                            // NEVER overwrite newer in-memory clicks! Only adopt missing cloud-only date/month keys
+                            if (localRevision === revAtStart) {
+                                ['dailyRecords', 'healthRecords', 'nutritionRecords'].forEach(section => {
+                                    appData[section] = appData[section] || {};
+                                    const mergedSection = payloadToSave[section] || {};
+                                    Object.keys(mergedSection).forEach(k => {
+                                        if (!appData[section][k]) {
+                                            appData[section][k] = mergedSection[k];
+                                        }
+                                    });
+                                });
+                                try {
+                                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
+                                } catch (e) {}
+                            }
+                        }
                     }
 
                     const { error } = await supabaseClient
@@ -1394,7 +1408,42 @@
                          statusEl.innerHTML = '<span class="text-orange-400" title="ใช้งานผ่าน Local Storage (ออฟไลน์)"><i class="fas fa-exclamation-triangle"></i> ออฟไลน์ (ข้อมูลในเครื่อง)</span>';
                     }
                 }
+
+                // If user kept clicking while cloud save was in flight, schedule one follow-up flush
+                if (localRevision !== revAtStart) {
+                    clearTimeout(saveDebounceTimer);
+                    saveDebounceTimer = setTimeout(() => { flushCloudSave(); }, 400);
+                }
             });
+            return saveQueue;
+        }
+
+        function saveData(options = {}) {
+            localRevision++;
+            if (options && options.replaceCloud) {
+                pendingReplaceCloud = true;
+            }
+
+            // 1. Always save immediately to LocalStorage (0ms, never blocks clicks)
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
+            } catch(e) {
+                console.error('Failed to save to LocalStorage:', e);
+            }
+
+            // 2. Coalesce rapid clicks (500ms debounce) or flush immediately when requested
+            if (!supabaseClient) return Promise.resolve();
+            if (saveDebounceTimer) {
+                clearTimeout(saveDebounceTimer);
+                saveDebounceTimer = null;
+            }
+            if (options && options.immediate) {
+                return flushCloudSave();
+            }
+            saveDebounceTimer = setTimeout(() => {
+                saveDebounceTimer = null;
+                flushCloudSave();
+            }, 500);
             return saveQueue;
         }
 
@@ -3083,7 +3132,7 @@
             }
 
             saveData();
-            generateReport();
+            generateReport(true);
         };
 
         window.editNutritionCell = function(monthStr, studentId, field) {
@@ -3142,7 +3191,7 @@
             return inTerm1 || inTerm2;
         }
 
-        function generateReport() {
+        function generateReport(preserveScroll = false) {
             const type = document.getElementById('report-type').value;
             const typeName = document.getElementById('report-type').options[document.getElementById('report-type').selectedIndex].text;
             const monthInput = document.getElementById('report-month').value || getMonthString();
@@ -3502,9 +3551,12 @@
                 </div>
             `;
 
-            setTimeout(() => {
-                document.getElementById('main-content').scrollTop = document.getElementById('main-content').scrollHeight;
-            }, 100);
+            if (!preserveScroll) {
+                setTimeout(() => {
+                    const mc = document.getElementById('main-content');
+                    if (mc) mc.scrollTop = mc.scrollHeight;
+                }, 100);
+            }
         }
 
         // --- Module 6: Settings & Logo ---
