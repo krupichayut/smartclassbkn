@@ -2,10 +2,11 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SmartClass - ระบบธุรการชั้นเรียน</title>
     
     <!-- PWA Setup -->
+    <link rel="icon" type="image/png" href="./logo/logo.png">
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#15919B">
     <link rel="apple-touch-icon" href="./logo/logo.png">
@@ -52,7 +53,7 @@
         }
 
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', 'Sarabun', 'Noto Sans Thai', sans-serif;
             background-color: var(--bento-bg);
             color: var(--text-primary); 
             position: relative;
@@ -640,7 +641,7 @@
                 <!-- Student Modal -->
                 <div id="student-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-slate-900/50 backdrop-blur-sm p-4">
                     <div class="glass-panel p-6 rounded-2xl w-full max-w-xl mx-auto relative max-h-[92vh] overflow-y-auto fade-in">
-                        <button onclick="closeStudentModal()" class="absolute top-4 right-4 text-slate-400 hover:text-[#213A58]"><i class="fas fa-times text-xl"></i></button>
+                        <button type="button" onclick="closeStudentModal()" aria-label="ปิดหน้าต่างข้อมูลนักเรียน" class="absolute top-4 right-4 text-slate-400 hover:text-[#213A58]"><i class="fas fa-times text-xl"></i></button>
                         <h3 class="text-xl font-bold text-[#15919B] mb-4" id="student-modal-title">เพิ่มนักเรียน</h3>
                         <form id="student-form" onsubmit="saveStudent(event)">
                             <input type="hidden" id="student-id">
@@ -790,7 +791,7 @@
                                 <button onclick="printDocumentViewer()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer">
                                     <i class="fas fa-print"></i> พิมพ์
                                 </button>
-                                <button onclick="closeDocumentViewer()" class="w-9 h-9 rounded-xl hover:bg-slate-200/60 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-all cursor-pointer ml-1">
+                                <button type="button" onclick="closeDocumentViewer()" aria-label="ปิดหน้าต่างดูเอกสาร" class="w-9 h-9 rounded-xl hover:bg-slate-200/60 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-all cursor-pointer ml-1">
                                     <i class="fas fa-times text-lg"></i>
                                 </button>
                             </div>
@@ -1274,28 +1275,7 @@
                 recoverRecords(appData.healthRecords);
                 recoverRecords(appData.nutritionRecords);
                 
-                // --- DATA RECOVERY SCRIPT (Auto-restores missing parent info) ---
-                const recoveryParents = {
-                    "1": { parentName: "ปาลิอัส ชูเมือง", parentPhone: "0936937439" },
-                    "2": { parentName: "วิลัยลักษณ์ แก้วเจริญ", parentPhone: "0806905879" },
-                    "3": { parentName: "สีดา พม่า", parentPhone: "0993107751" },
-                    "4": { parentName: "สุดารัตน์ สุรภา", parentPhone: "0980309903" },
-                    "5": { parentName: "กนิษฐา พัฒนศิลป์", parentPhone: "0804844968" },
-                    "6": { parentName: "วรินทิพย์ สันทวงศ์", parentPhone: "0650957839" },
-                    "7": { parentName: "เจ๊ พม่า", parentPhone: "0824688416" }
-                };
-                let recovered = false;
-                appData.students.forEach(s => {
-                    if (recoveryParents[s.code] && !s.parentName) {
-                        s.parentName = recoveryParents[s.code].parentName;
-                        s.parentPhone = recoveryParents[s.code].parentPhone;
-                        recovered = true;
-                    }
-                });
-                if (recovered) {
-                    saveData(); // Save the recovered data immediately
-                }
-                // --- END DATA RECOVERY ---
+                // Parent contact info is stored solely in Supabase/LocalStorage (PDPA clean)
 
                 appData.dailyRecords = appData.dailyRecords || {};
                 appData.healthRecords = appData.healthRecords || {};
@@ -1448,6 +1428,15 @@
         }
 
         // --- Utils & Helpers ---
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function calculateBMI(weight, heightCm) {
             const w = parseFloat(weight);
             const h = parseFloat(heightCm);
@@ -1567,7 +1556,7 @@
                         <div class="w-10 h-10 rounded-xl bg-white text-rose-500 flex items-center justify-center text-lg shadow-xs flex-shrink-0"><i class="fas fa-umbrella-beach"></i></div>
                         <div>
                             <div class="text-sm font-bold">วันนี้เป็น${todayHolidayObj.isOfficial ? 'วันหยุดราชการ' : 'วันหยุดพิเศษ'}</div>
-                            <div class="text-xs text-rose-600 mt-0.5">${todayHolidayObj.name} (ระบบปิดการเช็คชื่ออัตโนมัติ)</div>
+                            <div class="text-xs text-rose-600 mt-0.5">${escapeHtml(todayHolidayObj.name)} (ระบบปิดการเช็คชื่ออัตโนมัติ)</div>
                         </div>
                     </li>
                 `;
@@ -1585,7 +1574,7 @@
                                 <li class="flex items-center justify-between p-3 bg-white rounded-2xl border border-slate-100 shadow-sm transition-all hover:shadow-md">
                                     <div class="flex items-center gap-3">
                                         <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-xs font-bold text-slate-500">${student.code}</div>
-                                        <span class="text-sm font-bold text-slate-800">${student.name}</span>
+                                        <span class="text-sm font-bold text-slate-800">${escapeHtml(student.name)}</span>
                                     </div>
                                     <span class="text-xs font-bold px-3 py-1.5 rounded-lg border ${statusColor}">${rec.status}</span>
                                 </li>
@@ -1596,7 +1585,7 @@
             } else if (isTodayMakeup) {
                 absentList.innerHTML = `
                     <li class="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-700 flex items-center justify-between gap-3">
-                        <span class="text-sm font-bold"><i class="fas fa-school mr-1.5"></i> วันนี้เป็นวันเรียนชดเชย: ${todayHolidayObj.name}</span>
+                        <span class="text-sm font-bold"><i class="fas fa-school mr-1.5"></i> วันนี้เป็นวันเรียนชดเชย: ${escapeHtml(todayHolidayObj.name)}</span>
                         <button type="button" onclick="jumpToMakeupAttendance('${today}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap">ลงเวลาเรียน</button>
                     </li>
                 `;
@@ -1639,7 +1628,7 @@
                         <i class="fas fa-school text-2xl text-emerald-500"></i>
                         <div>
                             <h4 class="font-bold text-lg flex items-center gap-2">วันนี้เป็นวันเรียนชดเชย <span class="text-xs bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200 font-bold">เปิดให้ลงเวลาเรียน</span></h4>
-                            <p class="text-sm">เหตุผล: ${isHolidayObj.name} (สามารถเช็คชื่อและบันทึกกิจกรรมได้ตามปกติ)</p>
+                            <p class="text-sm">เหตุผล: ${escapeHtml(isHolidayObj.name)} (สามารถเช็คชื่อและบันทึกกิจกรรมได้ตามปกติ)</p>
                             ${makeupNote}
                         </div>
                     `;
@@ -1649,7 +1638,7 @@
                         <i class="fas fa-bullhorn text-2xl text-red-500"></i>
                         <div>
                             <h4 class="font-bold text-lg">วันนี้เป็นวันหยุด!</h4>
-                            <p class="text-sm">เหตุผล/ชื่อวันหยุด: ${isHolidayObj.name}</p>
+                            <p class="text-sm">เหตุผล/ชื่อวันหยุด: ${escapeHtml(isHolidayObj.name)}</p>
                         </div>
                     `;
                 }
@@ -1709,7 +1698,7 @@
                 
                 let healthBadge = '';
                 if(student.healthInfo) {
-                    healthBadge = `<span class="ml-3 text-[10px] text-rose-500 bg-rose-50 px-2 py-0.5 rounded-full font-bold border border-rose-100" title="ข้อมูลสุขภาพ"><i class="fas fa-heartbeat"></i> ${student.healthInfo}</span>`;
+                    healthBadge = `<span class="ml-3 text-[10px] text-rose-500 bg-rose-50 px-2 py-0.5 rounded-full font-bold border border-rose-100" title="ข้อมูลสุขภาพ"><i class="fas fa-heartbeat"></i> ${escapeHtml(student.healthInfo)}</span>`;
                 }
 
                 // Determine dot color for status
@@ -1748,7 +1737,7 @@
                         <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${avatarBg || 'from-slate-400 to-slate-500'} text-white flex items-center justify-center font-bold text-lg shadow-inner">${initAvatar}</div>
                         <div class="flex flex-col">
                             <div class="flex items-center">
-                                <span class="font-bold text-slate-800 text-[1.05rem] tracking-tight ${isTransferred ? 'line-through text-slate-500' : ''}">${student.name}</span>
+                                <span class="font-bold text-slate-800 text-[1.05rem] tracking-tight ${isTransferred ? 'line-through text-slate-500' : ''}">${escapeHtml(student.name)}</span>
                                 ${healthBadge}
                             </div>
                         </div>
@@ -2342,7 +2331,7 @@
                 const isTransferred = student.status === 'ย้ายออก';
                 let healthHTML = '';
                 if(student.healthInfo) {
-                    healthHTML = `<div class="mt-4 text-xs bg-rose-50 text-rose-600 border border-rose-100 p-3 rounded-xl font-medium flex items-center shadow-sm"><i class="fas fa-heartbeat mr-2 text-rose-500"></i> ${student.healthInfo}</div>`;
+                    healthHTML = `<div class="mt-4 text-xs bg-rose-50 text-rose-600 border border-rose-100 p-3 rounded-xl font-medium flex items-center shadow-sm"><i class="fas fa-heartbeat mr-2 text-rose-500"></i> ${escapeHtml(student.healthInfo)}</div>`;
                 }
                 const statusBadge = isTransferred ? `<span class="inline-block mt-2 px-2.5 py-1 bg-amber-50 text-amber-600 border border-amber-200 rounded-lg font-bold text-xs shadow-sm"><i class="fas fa-sign-out-alt mr-1"></i> 🔒 ย้ายออกแล้ว</span>` : `<span class="inline-block mt-2 px-2 py-0.5 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-md font-bold text-[11px]">🟢 กำลังศึกษา</span>`;
 
@@ -2366,7 +2355,7 @@
                                 </div>
                             </div>
                             <div>
-                                <h4 class="font-bold text-lg text-slate-800 leading-tight ${isTransferred ? 'line-through text-slate-500' : ''}">${student.name || 'ไม่มีชื่อ'}</h4>
+                                <h4 class="font-bold text-lg text-slate-800 leading-tight ${isTransferred ? 'line-through text-slate-500' : ''}">${escapeHtml(student.name || 'ไม่มีชื่อ')}</h4>
                                 <p class="text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider">${student.gender}</p>
                                 ${statusBadge}
                             </div>
@@ -2376,13 +2365,13 @@
                             ${student.parentName ? `
                                 <div class="flex items-center text-sm text-slate-600">
                                     <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center mr-3"><i class="fas fa-user-friends"></i></div>
-                                    <span class="font-medium">${student.parentName}</span>
+                                    <span class="font-medium">${escapeHtml(student.parentName)}</span>
                                 </div>
                             ` : ''}
                             ${student.parentPhone ? `
                                 <div class="flex items-center text-sm text-slate-600">
                                     <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center mr-3"><i class="fas fa-phone"></i></div>
-                                    <a href="tel:${student.parentPhone}" class="text-indigo-600 hover:text-indigo-700 hover:underline font-bold">${student.parentPhone}</a>
+                                    <a href="tel:${encodeURIComponent(student.parentPhone)}" class="text-indigo-600 hover:text-indigo-700 hover:underline font-bold">${escapeHtml(student.parentPhone)}</a>
                                 </div>
                             ` : ''}
                         </div>
@@ -2964,7 +2953,7 @@
                     <div class="flex items-start sm:items-center gap-4">
                         ${iconHTML}
                         <div>
-                            <h4 class="font-bold text-slate-800 text-[1.05rem] sm:text-[1.1rem] flex flex-wrap items-center gap-1">${h.name} ${badgeHTML}</h4>
+                            <h4 class="font-bold text-slate-800 text-[1.05rem] sm:text-[1.1rem] flex flex-wrap items-center gap-1">${escapeHtml(h.name)} ${badgeHTML}</h4>
                             <p class="text-sm font-bold text-slate-500 mt-1"><i class="far fa-calendar mr-1 text-slate-400"></i> ${getThaiDate(h.date)}</p>
                             ${extraInfoHTML}
                         </div>
@@ -3211,9 +3200,9 @@
 
             headerDiv.innerHTML = `
                 ${logoHTML}
-                <h2 class="text-xl font-bold mb-1">${appData.settings.schoolName}</h2>
-                <h3 class="text-lg font-medium mb-1">${typeName} ประจำเดือน ${getThaiMonthYear(monthStr)}</h3>
-                <p class="text-sm text-gray-600">ชั้นเรียน: ${appData.settings.room} | ปีการศึกษา: ${appData.settings.year}</p>
+                <h2 class="text-xl font-bold mb-1">${escapeHtml(appData.settings.schoolName)}</h2>
+                <h3 class="text-lg font-medium mb-1">${escapeHtml(typeName)} ประจำเดือน ${escapeHtml(getThaiMonthYear(monthStr))}</h3>
+                <p class="text-sm text-gray-600">ชั้นเรียน: ${escapeHtml(appData.settings.room)} | ปีการศึกษา: ${escapeHtml(appData.settings.year)}</p>
             `;
 
             let tableHTML = '';
@@ -3369,7 +3358,7 @@
                 
                 let holidayText = '';
                 if(monthHolidays.length > 0) {
-                    const notes = monthHolidays.map(h => `วันที่ ${parseInt(h.date.split('-')[2])} (${h.name})`).join(', ');
+                    const notes = monthHolidays.map(h => `วันที่ ${parseInt(h.date.split('-')[2])} (${escapeHtml(h.name)})`).join(', ');
                     holidayText = `<div class="mt-2 text-[11px] text-gray-800 w-full text-left bg-gray-50 p-1.5 border border-gray-300 rounded">
                         <strong>หมายเหตุวันหยุดราชการ / วันหยุดพิเศษ:</strong> ${notes}
                     </div>`;
@@ -3526,7 +3515,7 @@
                     <div class="inline-block text-left">
                         <p class="mb-8 text-sm">ลงชื่อ.......................................................</p>
                         <div class="text-center w-full">
-                            <p class="text-sm">( ${signs[0] || '........................................'} )</p>
+                            <p class="text-sm">( ${escapeHtml(signs[0] || '........................................')} )</p>
                             <p class="text-xs text-gray-600 mt-1">ครูประจำชั้นคนที่ 1</p>
                         </div>
                     </div>
@@ -3535,7 +3524,7 @@
                     <div class="inline-block text-left">
                         <p class="mb-8 text-sm">ลงชื่อ.......................................................</p>
                         <div class="text-center w-full">
-                            <p class="text-sm">( ${signs[1] || '........................................'} )</p>
+                            <p class="text-sm">( ${escapeHtml(signs[1] || '........................................')} )</p>
                             <p class="text-xs text-gray-600 mt-1">ครูประจำชั้นคนที่ 2</p>
                         </div>
                     </div>
@@ -3544,8 +3533,8 @@
                     <div class="inline-block text-left">
                         <p class="mb-8 text-sm">ลงชื่อ.......................................................</p>
                         <div class="text-center w-full">
-                            <p class="text-sm">( ${signs[2] || '........................................'} )</p>
-                            <p class="text-xs text-gray-600 mt-1">ผู้อำนวยการโรงเรียน${schoolName}</p>
+                            <p class="text-sm">( ${escapeHtml(signs[2] || '........................................')} )</p>
+                            <p class="text-xs text-gray-600 mt-1">ผู้อำนวยการโรงเรียน${escapeHtml(schoolName)}</p>
                         </div>
                     </div>
                 </div>
@@ -3669,13 +3658,16 @@
 
         // --- Professional Data Management ---
         function exportData() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const jsonStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
             const downloadAnchorNode = document.createElement('a');
-            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("href", url);
             downloadAnchorNode.setAttribute("download", "smartclass_backup_" + getTodayString() + ".json");
             document.body.appendChild(downloadAnchorNode);
             downloadAnchorNode.click();
             downloadAnchorNode.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
         function importData(e) {
@@ -3691,14 +3683,20 @@
                     if (!Array.isArray(parsed.students)) throw new Error("Missing students array");
                     if (typeof parsed.settings !== 'object') throw new Error("Missing settings object");
 
-                    if(parsed && typeof parsed === 'object') {
-                        showConfirm('นำเข้าข้อมูล', 'ข้อมูลเดิมจะถูกเขียนทับด้วยข้อมูลจากไฟล์นี้ ยืนยันหรือไม่?', () => {
-                            appData = parsed;
-                            saveData();
-                            initData();
-                            switchTab('dashboard');
-                        });
-                    }
+                    showConfirm('นำเข้าข้อมูล', 'ข้อมูลเดิมจะถูกเขียนทับด้วยข้อมูลจากไฟล์นี้ ยืนยันหรือไม่?', async () => {
+                        appData = {
+                            ...JSON.parse(JSON.stringify(MOCK_DATA)),
+                            ...parsed,
+                            dailyRecords: parsed.dailyRecords || {},
+                            healthRecords: parsed.healthRecords || {},
+                            nutritionRecords: parsed.nutritionRecords || {},
+                            holidays: Array.isArray(parsed.holidays) ? parsed.holidays : []
+                        };
+                        tempLogoData = (appData.settings && appData.settings.logo) || '';
+                        await saveData({ immediate: true, replaceCloud: true });
+                        loadSettings();
+                        switchTab('dashboard');
+                    });
                 } catch(err) {
                     alert('ไฟล์ไม่ถูกต้องหรือไม่สามารถอ่านได้');
                 }
@@ -3708,10 +3706,10 @@
         }
 
         function confirmClearData() {
-            showConfirm('คำเตือน: ล้างข้อมูลทั้งหมด', 'ข้อมูลนักเรียน การเช็คชื่อ และการตั้งค่าทั้งหมดจะถูกลบอย่างถาวร ยืนยันหรือไม่?', () => {
+            showConfirm('คำเตือน: ล้างข้อมูลทั้งหมด', 'ข้อมูลนักเรียน การเช็คชื่อ และการตั้งค่าทั้งหมดจะถูกลบอย่างถาวร ยืนยันหรือไม่?', async () => {
                 appData = JSON.parse(JSON.stringify(MOCK_DATA));
                 tempLogoData = '';
-                saveData();
+                await saveData({ immediate: true, replaceCloud: true });
                 loadSettings();
                 switchTab('dashboard');
             });
@@ -3730,6 +3728,17 @@
             });
             const dbox = document.getElementById('confirm-dialog');
             if(dbox) observer.observe(dbox, { attributes: true, attributeFilter: ['class'] });
+
+            // Keyboard accessibility: press Escape to close open modals
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                const docModal = document.getElementById('doc-viewer-modal');
+                if (docModal && !docModal.classList.contains('hidden')) { closeDocumentViewer(); return; }
+                const studentModal = document.getElementById('student-modal');
+                if (studentModal && !studentModal.classList.contains('hidden')) { closeStudentModal(); return; }
+                const confirmModal = document.getElementById('confirm-dialog');
+                if (confirmModal && !confirmModal.classList.contains('hidden')) { confirmModal.classList.add('hidden'); }
+            });
         };
     </script>
     <script>

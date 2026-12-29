@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smartclass-v3';
+const CACHE_NAME = 'smartclass-v4';
 const urlsToCache = [
   './',
   './index.html',
@@ -33,8 +33,18 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  const reqUrl = new URL(event.request.url);
+  const isSameOrigin = reqUrl.origin === self.location.origin;
+
   event.respondWith(
     fetch(event.request)
+      .then(networkResponse => {
+        if (isSameOrigin && networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
+        }
+        return networkResponse;
+      })
       .catch(async () => {
         const cachedResponse = await caches.match(event.request);
         if (cachedResponse) {
