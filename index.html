@@ -1106,16 +1106,71 @@
 
         // Fetch Data from Supabase safely
         const LOCAL_STORAGE_KEY = 'smartclass_data';
+        let hasSyncedWithCloud = false;
+        let saveQueue = Promise.resolve();
+
+        // Safe Cloud Merge: prevents stale LocalStorage / offline device from wiping other dates on Supabase
+        function mergeClassroomData(cloudData, localData, preferLocal = true) {
+            if (!cloudData) return localData;
+            if (!localData) return cloudData;
+
+            const mergeKeyedRecords = (cloudRecs, localRecs) => {
+                const merged = { ...(cloudRecs || {}) };
+                const loc = localRecs || {};
+                Object.keys(loc).forEach(k => {
+                    if (!merged[k]) {
+                        merged[k] = loc[k];
+                    } else if (preferLocal) {
+                        merged[k] = { ...merged[k], ...loc[k] };
+                    }
+                });
+                return merged;
+            };
+
+            const mergedHolidays = (() => {
+                if (preferLocal && Array.isArray(localData.holidays)) return localData.holidays;
+                const byDate = new Map();
+                (cloudData.holidays || []).forEach(h => byDate.set(h.date, h));
+                (localData.holidays || []).forEach(h => {
+                    if (!byDate.has(h.date)) byDate.set(h.date, h);
+                });
+                return Array.from(byDate.values()).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            })();
+
+            const mergedSyncedYears = Array.from(new Set([
+                ...((cloudData.settings && cloudData.settings.syncedHolidayYears) || []),
+                ...((localData.settings && localData.settings.syncedHolidayYears) || [])
+            ]));
+
+            const baseSettings = preferLocal
+                ? { ...(cloudData.settings || {}), ...(localData.settings || {}) }
+                : { ...(localData.settings || {}), ...(cloudData.settings || {}) };
+            baseSettings.syncedHolidayYears = mergedSyncedYears;
+
+            return {
+                ...cloudData,
+                ...(preferLocal ? localData : {}),
+                students: (preferLocal && localData.students && localData.students.length > 0)
+                    ? localData.students
+                    : (cloudData.students || localData.students || []),
+                dailyRecords: mergeKeyedRecords(cloudData.dailyRecords, localData.dailyRecords),
+                healthRecords: mergeKeyedRecords(cloudData.healthRecords, localData.healthRecords),
+                nutritionRecords: mergeKeyedRecords(cloudData.nutritionRecords, localData.nutritionRecords),
+                holidays: mergedHolidays,
+                settings: baseSettings
+            };
+        }
 
         async function initData() {
             const statusEl = document.getElementById('db-status');
+            let localSnapshot = null;
             
             // Try to load from LocalStorage first to have immediate/fallback data
             try {
                 const localDataRaw = localStorage.getItem(LOCAL_STORAGE_KEY);
                 if (localDataRaw) {
-                    const parsed = JSON.parse(localDataRaw);
-                    appData = { ...appData, ...parsed };
+                    localSnapshot = JSON.parse(localDataRaw);
+                    appData = { ...appData, ...localSnapshot };
                 }
             } catch (e) {
                 console.error("Local Storage parse error", e);
@@ -1132,10 +1187,12 @@
 
                 if (error) throw error;
 
-                // Load Data
+                // Load Data: merge cloud with any offline-only local dates (cloud wins on conflict)
                 if (data && data.data) {
-                    appData = data.data;
-                    // Sync loaded data to LocalStorage
+                    appData = localSnapshot
+                        ? mergeClassroomData(data.data, localSnapshot, false)
+                        : data.data;
+                    hasSyncedWithCloud = true;
                     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
                 }
                 
@@ -1143,6 +1200,7 @@
                 
             } catch (error) {
                 console.error("Data Fetch Failed:", error);
+                hasSyncedWithCloud = false;
                 statusEl.innerHTML = '<span class="text-orange-400" title="ใช้งานผ่าน Local Storage (ออฟไลน์)"><i class="fas fa-exclamation-triangle"></i> ออฟไลน์ (ข้อมูลในเครื่อง)</span>';
             } finally {
                 // FORCE: Guarantee structure exists to prevent 'undefined' crashes
@@ -1277,43 +1335,67 @@
                 const reportMonthEl = document.getElementById('report-month');
                 if(reportMonthEl) reportMonthEl.value = getMonthString();
                 
-                autoSyncOfficialHolidays();
+                if (hasSyncedWithCloud) {
+                    autoSyncOfficialHolidays();
+                }
                 loadSettings();
                 switchTab('dashboard');
             }
         }
 
-        // Save Data to Supabase and LocalStorage
-        async function saveData() {
-            // 1. Always save to LocalStorage as a reliable backup
+        // Save Data to Supabase and LocalStorage (Serialized + Safe Cloud Merge)
+        function saveData() {
+            // 1. Always save immediately to LocalStorage as a reliable backup
             try {
                 localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
             } catch(e) {
                 console.error('Failed to save to LocalStorage:', e);
             }
 
-            // 2. Try saving to Supabase if client exists
-            if (!supabaseClient) return;
-            try {
-                // Upsert ensures row is created if missing, updated if exists
-                const { error } = await supabaseClient
-                    .from('classroom_data')
-                    .upsert({ id: 1, data: appData });
+            // 2. Queue serialized Safe Cloud Merge save to Supabase
+            if (!supabaseClient) return Promise.resolve();
+            const snapshotToSave = JSON.parse(JSON.stringify(appData));
 
-                if (error) throw error;
-                console.log('✅ Auto-saved to Supabase');
-                
-                const statusEl = document.getElementById('db-status');
-                if(statusEl && statusEl.innerHTML.includes('ออฟไลน์')) {
-                     statusEl.innerHTML = '<span class="text-green-400"><i class="fas fa-cloud"></i> ออนไลน์</span>';
+            saveQueue = saveQueue.then(async () => {
+                try {
+                    let payloadToSave = snapshotToSave;
+
+                    // Fetch latest cloud record first and merge so no other device's dates are ever wiped
+                    const { data: latestRow, error: fetchErr } = await supabaseClient
+                        .from('classroom_data')
+                        .select('data')
+                        .eq('id', 1)
+                        .maybeSingle();
+
+                    if (!fetchErr && latestRow && latestRow.data) {
+                        payloadToSave = mergeClassroomData(latestRow.data, snapshotToSave, hasSyncedWithCloud);
+                        appData = payloadToSave;
+                        try {
+                            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
+                        } catch (e) {}
+                    }
+
+                    const { error } = await supabaseClient
+                        .from('classroom_data')
+                        .upsert({ id: 1, data: payloadToSave });
+
+                    if (error) throw error;
+                    hasSyncedWithCloud = true;
+                    console.log('✅ Auto-saved safely (merged) to Supabase');
+                    
+                    const statusEl = document.getElementById('db-status');
+                    if(statusEl && statusEl.innerHTML.includes('ออฟไลน์')) {
+                         statusEl.innerHTML = '<span class="text-green-400"><i class="fas fa-cloud"></i> ออนไลน์</span>';
+                    }
+                } catch (error) {
+                    console.error('❌ Failed to save to Supabase:', error);
+                    const statusEl = document.getElementById('db-status');
+                    if(statusEl) {
+                         statusEl.innerHTML = '<span class="text-orange-400" title="ใช้งานผ่าน Local Storage (ออฟไลน์)"><i class="fas fa-exclamation-triangle"></i> ออฟไลน์ (ข้อมูลในเครื่อง)</span>';
+                    }
                 }
-            } catch (error) {
-                console.error('❌ Failed to save to Supabase:', error);
-                const statusEl = document.getElementById('db-status');
-                if(statusEl) {
-                     statusEl.innerHTML = '<span class="text-orange-400" title="ใช้งานผ่าน Local Storage (ออฟไลน์)"><i class="fas fa-exclamation-triangle"></i> ออฟไลน์ (ข้อมูลในเครื่อง)</span>';
-                }
-            }
+            });
+            return saveQueue;
         }
 
         // --- Utils & Helpers ---
