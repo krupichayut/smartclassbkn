@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smartclass-v4';
+const CACHE_NAME = 'smartclass-v5';
 const urlsToCache = [
   './',
   './index.html',

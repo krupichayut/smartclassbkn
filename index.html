@@ -460,6 +460,11 @@
             <i class="fas fa-cog text-lg"></i>
             <span class="absolute left-full ml-4 px-3 py-1.5 bg-slate-800 text-white text-xs font-medium rounded-lg opacity-0 md:group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap">ตั้งค่า</span>
         </button>
+
+        <button onclick="lockAppNow()" id="nav-lock" aria-label="ล็อกหน้าจอด้วยรหัส PIN" title="ล็อกหน้าจอ" class="hidden nav-btn group flex-shrink-0 relative flex items-center justify-center w-12 h-12 rounded-[1.25rem] transition-all duration-300 hover:bg-rose-50 text-rose-500 hover:text-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-300">
+            <i class="fas fa-lock text-lg"></i>
+            <span class="absolute left-full ml-4 px-3 py-1.5 bg-slate-800 text-white text-xs font-medium rounded-lg opacity-0 md:group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap">ล็อกหน้าจอ</span>
+        </button>
     </nav>
 
     <!-- Main Content -->
@@ -478,12 +483,51 @@
                         <p class="text-slate-500 font-medium" id="sidebar-school-name">โรงเรียนตัวอย่าง</p>
                     </div>
                 </div>
-                <!-- Database Status Badge -->
-                <div id="db-status" class="text-sm rounded-xl px-4 py-2 font-medium bento-box text-slate-600 border border-white/50 inline-flex items-center gap-2">
-                    <i class="fas fa-circle-notch fa-spin text-indigo-500"></i> กำลังเชื่อมต่อ...
+                <!-- Database & Realtime Save Status Badges -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div id="save-status-badge" class="hidden text-xs sm:text-sm rounded-xl px-3.5 py-2 font-bold bento-box text-emerald-600 border border-emerald-100/80 inline-flex items-center gap-1.5">
+                        <i class="fas fa-check-circle"></i> <span>พร้อมใช้งาน</span>
+                    </div>
+                    <div id="db-status" class="text-sm rounded-xl px-4 py-2 font-medium bento-box text-slate-600 border border-white/50 inline-flex items-center gap-2">
+                        <i class="fas fa-circle-notch fa-spin text-indigo-500"></i> กำลังเชื่อมต่อ...
+                    </div>
                 </div>
             </div>
             
+            <!-- PIN Lock Overlay (PDPA Security) -->
+            <div id="pin-lock-overlay" class="fixed inset-0 z-[200] hidden flex items-center justify-center bg-slate-900/75 backdrop-blur-xl p-4 no-print">
+                <div class="bg-white/95 backdrop-blur-md p-7 rounded-3xl max-w-xs w-full shadow-2xl border border-white/60 text-center fade-in">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 to-teal-500 text-white flex items-center justify-center text-2xl shadow-lg mb-4">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800">ปลดล็อก SmartClass</h3>
+                    <p class="text-xs text-slate-500 mt-1 mb-5">กรอกรหัส PIN 6 หลักเพื่อเข้าถึงข้อมูลนักเรียน</p>
+                    <div id="pin-dots" class="flex justify-center gap-3 mb-3">
+                        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+                        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+                        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+                        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+                        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+                        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+                    </div>
+                    <p id="pin-error-msg" class="text-xs font-bold text-rose-500 min-h-[18px] mb-3"></p>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" onclick="enterPinDigit('1')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition-all cursor-pointer">1</button>
+                        <button type="button" onclick="enterPinDigit('2')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition-all cursor-pointer">2</button>
+                        <button type="button" onclick="enterPinDigit('3')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition-all cursor-pointer">3</button>
+                        <button type="button" onclick="enterPinDigit('4')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition-all cursor-pointer">4</button>
+                        <button type="button" onclick="enterPinDigit('5')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition-all cursor-pointer">5</button>
+                        <button type="button" onclick="enterPinDigit('6')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition-all cursor-pointer">6</button>
+                        <button type="button" onclick="enterPinDigit('7')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition-all cursor-pointer">7</button>
+                        <button type="button" onclick="enterPinDigit('8')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition-all cursor-pointer">8</button>
+                        <button type="button" onclick="enterPinDigit('9')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition-all cursor-pointer">9</button>
+                        <button type="button" onclick="clearPinDigits()" aria-label="ล้างรหัสทั้งหมด" class="h-12 rounded-2xl bg-slate-50 hover:bg-slate-200 text-slate-500 font-bold text-xs transition-all cursor-pointer">ล้าง</button>
+                        <button type="button" onclick="enterPinDigit('0')" class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-slate-800 font-bold text-lg transition-all cursor-pointer">0</button>
+                        <button type="button" onclick="backspacePinDigit()" aria-label="ลบตัวเลขล่าสุด" class="h-12 rounded-2xl bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold text-base transition-all cursor-pointer"><i class="fas fa-backspace"></i></button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Custom Confirm Dialog -->
             <div id="confirm-dialog" class="fixed inset-0 z-[100] flex items-center justify-center hidden bg-slate-900/50 backdrop-blur-sm">
                 <div class="glass-panel p-6 max-w-sm w-full mx-4 fade-in">
@@ -559,6 +603,23 @@
                             <!-- JS injected -->
                         </ul>
                     </div>
+                </div>
+
+                <!-- At-Risk Absenteeism Alert Card -->
+                <div id="dash-risk-card" class="hidden bento-box p-6 mt-6 border border-rose-200/80 bg-gradient-to-r from-rose-50/60 via-white to-amber-50/50">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg shadow-inner">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-slate-800">แจ้งเตือนนักเรียนกลุ่มเสี่ยงขาดเรียน</h3>
+                                <p class="text-xs text-slate-500">ขาดเรียนติดต่อกัน ≥ 3 วัน หรือเวลาเรียนต่ำกว่า 80% ในเดือนปัจจุบัน</p>
+                            </div>
+                        </div>
+                        <span id="dash-risk-count" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">0 คน</span>
+                    </div>
+                    <ul id="dash-risk-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></ul>
                 </div>
             </section>
 
@@ -916,18 +977,21 @@
                 </header>
 
                 <div class="glass-panel p-6 rounded-2xl mb-6 no-print">
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                        <div>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+                        <div class="md:col-span-2">
                             <label class="block text-sm mb-1 text-[#213A58] font-medium">ประเภทรายงาน</label>
-                            <select id="report-type" class="glass-input w-full p-2 rounded-lg">
-                                <option value="attendance">แบบบันทึกการมาเรียน</option>
-                                <option value="milk">แบบบันทึกการดื่มนม</option>
-                                <option value="brush">แบบบันทึกการแปรงฟัน</option>
-                                <option value="health">รายงานตรวจสุขภาพ</option>
-                                <option value="nutrition">รายงานภาวะโภชนาการ</option>
+                            <select id="report-type" class="glass-input w-full p-2 rounded-lg" onchange="toggleReportMonthVisibility()">
+                                <option value="attendance">แบบบันทึกการมาเรียน (รายเดือน)</option>
+                                <option value="milk">แบบบันทึกการดื่มนม (รายเดือน)</option>
+                                <option value="brush">แบบบันทึกการแปรงฟัน (รายเดือน)</option>
+                                <option value="health">รายงานตรวจสุขภาพ (รายเดือน)</option>
+                                <option value="nutrition">รายงานภาวะโภชนาการ (รายเดือน)</option>
+                                <option value="summary_term1">📊 สรุปสถิติภาคเรียนที่ 1</option>
+                                <option value="summary_term2">📊 สรุปสถิติภาคเรียนที่ 2</option>
+                                <option value="summary_year">📊 สรุปสถิติรายปีการศึกษา (ทั้งปี)</option>
                             </select>
                         </div>
-                        <div>
+                        <div id="report-month-wrapper">
                             <label class="block text-sm mb-1 text-[#213A58] font-medium">ประจำเดือน</label>
                             <input type="month" id="report-month" class="glass-input w-full p-2 rounded-lg">
                         </div>
@@ -936,15 +1000,18 @@
                                 <i class="fas fa-search mr-1"></i> สร้างรายงาน
                             </button>
                         </div>
-                        <div>
-                            <button onclick="window.print()" id="btn-print" class="w-full exec-btn-outline text-emerald-600 hidden">
-                                <i class="fas fa-print mr-1"></i> พิมพ์ / PDF
+                        <div class="flex gap-2">
+                            <button onclick="window.print()" id="btn-print" class="flex-1 exec-btn-outline text-emerald-600 hidden px-2 text-xs sm:text-sm" title="สั่งพิมพ์หรือบันทึก PDF">
+                                <i class="fas fa-print mr-1"></i> พิมพ์
+                            </button>
+                            <button onclick="exportReportToExcel()" id="btn-export-excel" class="flex-1 exec-btn-outline text-indigo-600 hidden px-2 text-xs sm:text-sm" title="ส่งออกเป็นไฟล์ Excel (.csv)">
+                                <i class="fas fa-file-excel mr-1"></i> Excel
                             </button>
                         </div>
                     </div>
                     <div class="mt-4 text-xs text-blue-800 bg-blue-50 p-2 rounded border border-blue-200 no-print flex items-start gap-2">
                         <i class="fas fa-lightbulb mt-0.5"></i>
-                        <span><strong>เคล็ดลับ:</strong> คุณสามารถ <strong>คลิกที่ช่องในตารางรายงาน</strong> เพื่อเพิ่ม ลบ หรือแก้ไขข้อมูล (การมาเรียน/ดื่มนม/แปรงฟัน/โภชนาการ) ได้โดยตรงจากหน้านี้เลยครับ ไม่ต้องกลับไปที่หน้าหลัก!</span>
+                        <span><strong>เคล็ดลับ:</strong> คลิก <strong>เลขวันที่ (1–31) บนหัวตาราง</strong> เพื่อติ๊กมาเรียน/ทำกิจกรรมทั้งห้องในคลิกเดียว หรือคลิกแต่ละช่องเพื่อแก้ไขรายบุคคลได้ทันที!</span>
                     </div>
                 </div>
 
@@ -1046,6 +1113,72 @@
                         </button>
                     </form>
 
+                    <!-- PIN Security Settings -->
+                    <div class="mt-8 pt-6 border-t border-gray-300/30">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2">
+                                <i class="fas fa-shield-alt text-indigo-600"></i> รหัส PIN ปกป้องข้อมูล (PDPA)
+                            </h3>
+                            <span id="pin-status-badge" class="text-xs px-2.5 py-1 rounded-full font-bold bg-slate-100 text-slate-500">ยังไม่ได้ตั้งค่า</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-4">ตั้งรหัส PIN 6 หลักเพื่อป้องกันบุคคลอื่นเปิดดูข้อมูลและสำเนาเอกสารนักเรียน (เข้ารหัสแบบ SHA-256)</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input type="password" inputmode="numeric" maxlength="6" id="set-pin-current" placeholder="PIN เดิม (ถ้ามี)" class="glass-input p-2 rounded-lg text-sm">
+                            <input type="password" inputmode="numeric" maxlength="6" id="set-pin-new" placeholder="PIN ใหม่ 6 หลัก" class="glass-input p-2 rounded-lg text-sm">
+                            <input type="password" inputmode="numeric" maxlength="6" id="set-pin-confirm" placeholder="ยืนยัน PIN ใหม่" class="glass-input p-2 rounded-lg text-sm">
+                        </div>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                            <button type="button" onclick="savePinSetting()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+                                <i class="fas fa-key mr-1"></i> บันทึกรหัส PIN
+                            </button>
+                            <button type="button" id="btn-disable-pin" onclick="disablePinSetting()" class="hidden px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+                                <i class="fas fa-unlock mr-1"></i> ปิดการใช้ PIN
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Supabase Storage Bucket Migration Card -->
+                    <div class="mt-8 pt-6 border-t border-gray-300/30">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2">
+                                <i class="fas fa-cloud-upload-alt text-teal-600"></i> พื้นที่เก็บภาพเอกสาร (Supabase Storage)
+                            </h3>
+                            <span id="storage-stats-badge" class="text-xs px-2.5 py-1 rounded-full font-bold bg-teal-50 text-teal-700 border border-teal-100">กำลังคำนวณ...</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-3">ย้ายภาพสำเนาบัตรประชาชนและทะเบียนบ้านจาก JSON ไปเก็บใน Supabase Storage Bucket (<code>student-docs</code>) เพื่อลดขนาดฐานข้อมูลและบันทึกเร็วขึ้นหลายเท่า</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="migrateDocsToSupabaseStorage()" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+                                <i class="fas fa-rocket mr-1"></i> ย้ายภาพเอกสารขึ้น Storage (1-Click)
+                            </button>
+                            <button type="button" onclick="copyStorageBucketSql()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer">
+                                <i class="fas fa-code mr-1"></i> คัดลอก SQL สร้าง Bucket
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Auto-Snapshot Time-Machine Card -->
+                    <div class="mt-8 pt-6 border-t border-gray-300/30">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2">
+                                    <i class="fas fa-history text-amber-500"></i> ประวัติสำรองย้อนเวลา (Auto-Snapshots)
+                                </h3>
+                                <p class="text-xs text-slate-500">ระบบสำรองจุดย้อนเวลาอัตโนมัติสูงสุด 7 วันล่าสุดแยกไว้บน Supabase</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="createCloudSnapshot(true)" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer">
+                                    <i class="fas fa-camera mr-1"></i> สร้างจุดสำรองตอนนี้
+                                </button>
+                                <button type="button" onclick="loadCloudSnapshots()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="snapshots-list-container" class="space-y-2 text-xs text-slate-500">
+                            <p class="italic text-slate-400">กดปุ่มรีเฟรชเพื่อดูรายการสำรองย้อนหลัง</p>
+                        </div>
+                    </div>
+
                     <!-- Professional Tools: Backup & Reset -->
                     <div class="mt-8 pt-6 border-t border-gray-300/30 grid grid-cols-1 md:grid-cols-2 gap-4">
                         <button onclick="exportData()" class="w-full bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold py-2.5 rounded-lg border border-slate-200 transition-colors shadow-sm">
@@ -1112,6 +1245,34 @@
         let localRevision = 0;
         let saveDebounceTimer = null;
         let pendingReplaceCloud = false;
+        let isCloudSavePending = false;
+        const SNAPSHOT_ROW_ID = 2;
+        const STORAGE_BUCKET = 'student-docs';
+        const PIN_SESSION_KEY = 'smartclass_pin_unlocked';
+        let pinEntryBuffer = '';
+
+        function setSaveStatus(state, label) {
+            const el = document.getElementById('save-status-badge');
+            if (!el) return;
+            el.classList.remove('hidden');
+            if (state === 'saving') {
+                el.className = 'text-xs sm:text-sm rounded-xl px-3.5 py-2 font-bold bento-box text-amber-600 border border-amber-200/80 inline-flex items-center gap-1.5';
+                el.innerHTML = `<i class="fas fa-circle-notch fa-spin"></i> <span>${label || 'กำลังบันทึก...'}</span>`;
+            } else if (state === 'saved') {
+                el.className = 'text-xs sm:text-sm rounded-xl px-3.5 py-2 font-bold bento-box text-emerald-600 border border-emerald-200/80 inline-flex items-center gap-1.5';
+                el.innerHTML = `<i class="fas fa-check-circle"></i> <span>${label || 'บันทึกแล้ว'}</span>`;
+            } else {
+                el.className = 'text-xs sm:text-sm rounded-xl px-3.5 py-2 font-bold bento-box text-orange-600 border border-orange-200/80 inline-flex items-center gap-1.5';
+                el.innerHTML = `<i class="fas fa-hdd"></i> <span>${label || 'บันทึกในเครื่อง'}</span>`;
+            }
+        }
+
+        window.addEventListener('beforeunload', (e) => {
+            if (isCloudSavePending) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
 
         // Safe Cloud Merge: prevents stale LocalStorage / offline device from wiping other dates on Supabase
         function mergeClassroomData(cloudData, localData, preferLocal = true) {
@@ -1151,6 +1312,9 @@
                 ? { ...(cloudData.settings || {}), ...(localData.settings || {}) }
                 : { ...(localData.settings || {}), ...(cloudData.settings || {}) };
             baseSettings.syncedHolidayYears = mergedSyncedYears;
+            if (!baseSettings.pinHash && cloudData.settings && cloudData.settings.pinHash && !preferLocal) {
+                baseSettings.pinHash = cloudData.settings.pinHash;
+            }
 
             return {
                 ...cloudData,
@@ -1323,6 +1487,7 @@
                     autoSyncOfficialHolidays();
                 }
                 loadSettings();
+                checkPinLockOnStartup();
                 switchTab('dashboard');
             }
         }
@@ -1381,8 +1546,19 @@
                     if(statusEl && statusEl.innerHTML.includes('ออฟไลน์')) {
                          statusEl.innerHTML = '<span class="text-green-400"><i class="fas fa-cloud"></i> ออนไลน์</span>';
                     }
+
+                    if (localRevision === revAtStart) {
+                        isCloudSavePending = false;
+                        const now = new Date();
+                        const hh = String(now.getHours()).padStart(2, '0');
+                        const mm = String(now.getMinutes()).padStart(2, '0');
+                        setSaveStatus('saved', `บันทึกแล้ว ${hh}:${mm} น.`);
+                        maybeRunDailyAutoSnapshot();
+                    }
                 } catch (error) {
                     console.error('❌ Failed to save to Supabase:', error);
+                    isCloudSavePending = false;
+                    setSaveStatus('offline', 'บันทึกในเครื่อง (รอซิงก์)');
                     const statusEl = document.getElementById('db-status');
                     if(statusEl) {
                          statusEl.innerHTML = '<span class="text-orange-400" title="ใช้งานผ่าน Local Storage (ออฟไลน์)"><i class="fas fa-exclamation-triangle"></i> ออฟไลน์ (ข้อมูลในเครื่อง)</span>';
@@ -1391,6 +1567,8 @@
 
                 // If user kept clicking while cloud save was in flight, schedule one follow-up flush
                 if (localRevision !== revAtStart) {
+                    isCloudSavePending = true;
+                    setSaveStatus('saving', 'กำลังบันทึก...');
                     clearTimeout(saveDebounceTimer);
                     saveDebounceTimer = setTimeout(() => { flushCloudSave(); }, 400);
                 }
@@ -1412,7 +1590,12 @@
             }
 
             // 2. Coalesce rapid clicks (500ms debounce) or flush immediately when requested
-            if (!supabaseClient) return Promise.resolve();
+            if (!supabaseClient) {
+                setSaveStatus('offline', 'บันทึกในเครื่อง');
+                return Promise.resolve();
+            }
+            isCloudSavePending = true;
+            setSaveStatus('saving', 'กำลังบันทึก...');
             if (saveDebounceTimer) {
                 clearTimeout(saveDebounceTimer);
                 saveDebounceTimer = null;
@@ -1527,6 +1710,389 @@
             if(tabId === 'settings') loadSettings();
         }
 
+        // --- Security: SHA-256 Salted PIN Lock ---
+        async function hashPin(pin) {
+            const salted = 'smartclass_bkn_v1::' + String(pin);
+            if (window.crypto && window.crypto.subtle) {
+                const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(salted));
+                return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+            // Deterministic fallback hash if non-HTTPS file:// without crypto.subtle
+            let h = 2166136261;
+            for (let i = 0; i < salted.length; i++) {
+                h ^= salted.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return 'fnv_' + (h >>> 0).toString(16);
+        }
+
+        function updatePinDotsUI() {
+            const dots = document.querySelectorAll('#pin-dots .pin-dot');
+            dots.forEach((dot, idx) => {
+                if (idx < pinEntryBuffer.length) {
+                    dot.classList.add('bg-indigo-600', 'border-indigo-600', 'scale-110');
+                    dot.classList.remove('border-slate-300');
+                } else {
+                    dot.classList.remove('bg-indigo-600', 'border-indigo-600', 'scale-110');
+                    dot.classList.add('border-slate-300');
+                }
+            });
+        }
+
+        function checkPinLockOnStartup() {
+            const pinHash = appData.settings && appData.settings.pinHash;
+            const navLock = document.getElementById('nav-lock');
+            if (navLock) navLock.classList.toggle('hidden', !pinHash);
+            if (!pinHash) return;
+            if (sessionStorage.getItem(PIN_SESSION_KEY) !== pinHash) {
+                pinEntryBuffer = '';
+                updatePinDotsUI();
+                const errEl = document.getElementById('pin-error-msg');
+                if (errEl) errEl.innerText = '';
+                document.getElementById('pin-lock-overlay')?.classList.remove('hidden');
+            }
+        }
+
+        function lockAppNow() {
+            if (!(appData.settings && appData.settings.pinHash)) return;
+            sessionStorage.removeItem(PIN_SESSION_KEY);
+            pinEntryBuffer = '';
+            updatePinDotsUI();
+            const errEl = document.getElementById('pin-error-msg');
+            if (errEl) errEl.innerText = '';
+            document.getElementById('pin-lock-overlay')?.classList.remove('hidden');
+        }
+
+        async function enterPinDigit(digit) {
+            if (pinEntryBuffer.length >= 6) return;
+            pinEntryBuffer += String(digit);
+            updatePinDotsUI();
+            const errEl = document.getElementById('pin-error-msg');
+            if (errEl) errEl.innerText = '';
+            if (pinEntryBuffer.length === 6) {
+                const candidateHash = await hashPin(pinEntryBuffer);
+                const expectedHash = appData.settings && appData.settings.pinHash;
+                if (candidateHash === expectedHash) {
+                    sessionStorage.setItem(PIN_SESSION_KEY, expectedHash);
+                    document.getElementById('pin-lock-overlay')?.classList.add('hidden');
+                    pinEntryBuffer = '';
+                    updatePinDotsUI();
+                } else {
+                    if (errEl) errEl.innerText = 'รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่';
+                    pinEntryBuffer = '';
+                    setTimeout(updatePinDotsUI, 250);
+                }
+            }
+        }
+
+        function backspacePinDigit() {
+            if (pinEntryBuffer.length === 0) return;
+            pinEntryBuffer = pinEntryBuffer.slice(0, -1);
+            updatePinDotsUI();
+        }
+
+        function clearPinDigits() {
+            pinEntryBuffer = '';
+            updatePinDotsUI();
+            const errEl = document.getElementById('pin-error-msg');
+            if (errEl) errEl.innerText = '';
+        }
+
+        async function savePinSetting() {
+            const currentPin = (document.getElementById('set-pin-current')?.value || '').trim();
+            const newPin = (document.getElementById('set-pin-new')?.value || '').trim();
+            const confirmPin = (document.getElementById('set-pin-confirm')?.value || '').trim();
+            const existingHash = appData.settings && appData.settings.pinHash;
+
+            if (existingHash) {
+                const curHash = await hashPin(currentPin);
+                if (curHash !== existingHash) {
+                    showConfirm('รหัส PIN เดิมไม่ถูกต้อง', 'กรุณากรอกรหัส PIN เดิม 6 หลักให้ถูกต้องก่อนเปลี่ยนรหัสใหม่', null);
+                    document.getElementById('confirm-cancel')?.classList.add('hidden');
+                    return;
+                }
+            }
+            if (!/^\d{6}$/.test(newPin)) {
+                showConfirm('รูปแบบ PIN ไม่ถูกต้อง', 'กรุณากรอกรหัส PIN เป็นตัวเลข 6 หลักเท่านั้น (เช่น 123456)', null);
+                document.getElementById('confirm-cancel')?.classList.add('hidden');
+                return;
+            }
+            if (newPin !== confirmPin) {
+                showConfirm('PIN ไม่ตรงกัน', 'กรุณากรอก PIN ใหม่และยืนยัน PIN ให้ตรงกัน', null);
+                document.getElementById('confirm-cancel')?.classList.add('hidden');
+                return;
+            }
+
+            const newHash = await hashPin(newPin);
+            appData.settings.pinHash = newHash;
+            sessionStorage.setItem(PIN_SESSION_KEY, newHash);
+            await saveData({ immediate: true });
+            document.getElementById('set-pin-current').value = '';
+            document.getElementById('set-pin-new').value = '';
+            document.getElementById('set-pin-confirm').value = '';
+            loadSettings();
+            showConfirm('ตั้งค่ารหัส PIN สำเร็จ', 'เปิดใช้งานระบบล็อกรหัส PIN 6 หลักเรียบร้อยแล้ว', null);
+            document.getElementById('confirm-cancel')?.classList.add('hidden');
+        }
+
+        async function disablePinSetting() {
+            const currentPin = (document.getElementById('set-pin-current')?.value || '').trim();
+            const existingHash = appData.settings && appData.settings.pinHash;
+            if (!existingHash) return;
+            const curHash = await hashPin(currentPin);
+            if (curHash !== existingHash) {
+                showConfirm('ต้องยืนยัน PIN เดิม', 'กรุณากรอกรหัส PIN เดิมในช่อง "PIN เดิม" ก่อนปิดใช้งาน', null);
+                document.getElementById('confirm-cancel')?.classList.add('hidden');
+                return;
+            }
+            appData.settings.pinHash = '';
+            sessionStorage.removeItem(PIN_SESSION_KEY);
+            await saveData({ immediate: true });
+            document.getElementById('set-pin-current').value = '';
+            loadSettings();
+            showConfirm('ปิดการใช้ PIN แล้ว', 'ยกเลิกระบบล็อกหน้าจอด้วยรหัส PIN เรียบร้อยแล้ว', null);
+            document.getElementById('confirm-cancel')?.classList.add('hidden');
+        }
+
+        // --- Auto-Snapshot Time-Machine (Supabase row id = 2) ---
+        function buildLightweightSnapshot(data) {
+            const clone = JSON.parse(JSON.stringify(data || {}));
+            if (clone.settings && clone.settings.logo && clone.settings.logo.startsWith('data:')) {
+                clone.settings.logo = '';
+            }
+            if (Array.isArray(clone.students)) {
+                clone.students.forEach(s => {
+                    if (s.docIdCard && s.docIdCard.startsWith('data:')) s.docIdCard = '';
+                    if (s.docHouseReg && s.docHouseReg.startsWith('data:')) s.docHouseReg = '';
+                });
+            }
+            return clone;
+        }
+
+        async function createCloudSnapshot(manual = false) {
+            if (!supabaseClient) {
+                if (manual) {
+                    showConfirm('ไม่สามารถสำรองได้', 'ระบบอยู่ในโหมดออฟไลน์ กรุณาเชื่อมต่ออินเทอร์เน็ตก่อน', null);
+                    document.getElementById('confirm-cancel')?.classList.add('hidden');
+                }
+                return;
+            }
+            try {
+                const { data: snapRow } = await supabaseClient
+                    .from('classroom_data')
+                    .select('data')
+                    .eq('id', SNAPSHOT_ROW_ID)
+                    .maybeSingle();
+
+                let snapshots = (snapRow && snapRow.data && Array.isArray(snapRow.data.snapshots))
+                    ? snapRow.data.snapshots
+                    : [];
+
+                const todayKey = getTodayString();
+                const lightweight = buildLightweightSnapshot(appData);
+                const entry = {
+                    id: 'snap-' + Date.now(),
+                    dateKey: todayKey,
+                    createdAt: new Date().toISOString(),
+                    manual: Boolean(manual),
+                    studentCount: (appData.students || []).length,
+                    dailyCount: Object.keys(appData.dailyRecords || {}).length,
+                    payload: lightweight
+                };
+
+                if (!manual) {
+                    snapshots = snapshots.filter(s => !(s.dateKey === todayKey && !s.manual));
+                }
+                snapshots.unshift(entry);
+                snapshots = snapshots.slice(0, 7);
+
+                const { error } = await supabaseClient
+                    .from('classroom_data')
+                    .upsert({ id: SNAPSHOT_ROW_ID, data: { snapshots } });
+
+                if (error) throw error;
+                localStorage.setItem('smartclass_last_auto_snapshot', todayKey);
+
+                if (manual) {
+                    loadCloudSnapshots();
+                    showConfirm('สร้างจุดสำรองสำเร็จ', `บันทึกจุดสำรองย้อนเวลาเรียบร้อยแล้ว (ข้อมูลเช็คชื่อ ${entry.dailyCount} วัน)`, null);
+                    document.getElementById('confirm-cancel')?.classList.add('hidden');
+                }
+            } catch (e) {
+                console.error('Snapshot error:', e);
+                if (manual) {
+                    showConfirm('สร้างจุดสำรองไม่สำเร็จ', e.message || 'ไม่สามารถเชื่อมต่อ Supabase ได้', null);
+                    document.getElementById('confirm-cancel')?.classList.add('hidden');
+                }
+            }
+        }
+
+        function maybeRunDailyAutoSnapshot() {
+            const todayKey = getTodayString();
+            if (localStorage.getItem('smartclass_last_auto_snapshot') === todayKey) return;
+            localStorage.setItem('smartclass_last_auto_snapshot', todayKey);
+            createCloudSnapshot(false);
+        }
+
+        let cachedCloudSnapshots = [];
+        async function loadCloudSnapshots() {
+            const container = document.getElementById('snapshots-list-container');
+            if (!container) return;
+            if (!supabaseClient) {
+                container.innerHTML = '<p class="text-orange-500">ไม่สามารถโหลดได้ขณะออฟไลน์</p>';
+                return;
+            }
+            container.innerHTML = '<p class="text-slate-400"><i class="fas fa-circle-notch fa-spin mr-1"></i> กำลังโหลดจุดสำรอง...</p>';
+            try {
+                const { data: snapRow, error } = await supabaseClient
+                    .from('classroom_data')
+                    .select('data')
+                    .eq('id', SNAPSHOT_ROW_ID)
+                    .maybeSingle();
+                if (error) throw error;
+                cachedCloudSnapshots = (snapRow && snapRow.data && Array.isArray(snapRow.data.snapshots))
+                    ? snapRow.data.snapshots
+                    : [];
+
+                if (cachedCloudSnapshots.length === 0) {
+                    container.innerHTML = '<p class="italic text-slate-400">ยังไม่มีประวัติจุดสำรอง กด "สร้างจุดสำรองตอนนี้" เพื่อเริ่มต้น</p>';
+                    return;
+                }
+
+                container.innerHTML = cachedCloudSnapshots.map((snap, idx) => {
+                    const dt = new Date(snap.createdAt);
+                    const timeStr = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')} น.`;
+                    const badge = snap.manual
+                        ? '<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">สร้างเอง</span>'
+                        : '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-bold text-[10px]">อัตโนมัติ</span>';
+                    return `
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-3 bg-white rounded-xl border border-slate-100 shadow-xs">
+                            <div>
+                                <div class="font-bold text-slate-700 flex items-center gap-1.5">${getThaiDate(snap.dateKey)} เวลา ${timeStr} ${badge}</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">นักเรียน ${snap.studentCount} คน • บันทึกเช็คชื่อ ${snap.dailyCount} วัน</div>
+                            </div>
+                            <button type="button" onclick="restoreCloudSnapshot(${idx})" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 rounded-lg font-bold text-xs transition-colors cursor-pointer">
+                                <i class="fas fa-undo mr-1"></i> กู้คืนจุดนี้
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                container.innerHTML = '<p class="text-rose-500">โหลดประวัติสำรองไม่สำเร็จ</p>';
+            }
+        }
+
+        function restoreCloudSnapshot(index) {
+            const snap = cachedCloudSnapshots[index];
+            if (!snap || !snap.payload) return;
+            showConfirm(
+                'ยืนยันการกู้คืนย้อนเวลา',
+                `ต้องการกู้คืนข้อมูลจากวันที่ ${getThaiDate(snap.dateKey)} (เช็คชื่อ ${snap.dailyCount} วัน) ใช่หรือไม่? (ภาพเอกสารและโลโก้ปัจจุบันจะถูกเก็บรักษาไว้)`,
+                async () => {
+                    const prevStudentsById = new Map((appData.students || []).map(s => [s.id, s]));
+                    const prevLogo = (appData.settings && appData.settings.logo) || '';
+                    const prevPin = (appData.settings && appData.settings.pinHash) || '';
+
+                    const restored = JSON.parse(JSON.stringify(snap.payload));
+                    if (Array.isArray(restored.students)) {
+                        restored.students.forEach(s => {
+                            const prev = prevStudentsById.get(s.id);
+                            if (prev) {
+                                if (!s.docIdCard && prev.docIdCard) s.docIdCard = prev.docIdCard;
+                                if (!s.docHouseReg && prev.docHouseReg) s.docHouseReg = prev.docHouseReg;
+                            }
+                        });
+                    }
+                    restored.settings = restored.settings || {};
+                    if (!restored.settings.logo && prevLogo) restored.settings.logo = prevLogo;
+                    if (!restored.settings.pinHash && prevPin) restored.settings.pinHash = prevPin;
+
+                    appData = restored;
+                    tempLogoData = appData.settings.logo || '';
+                    await saveData({ immediate: true, replaceCloud: true });
+                    loadSettings();
+                    switchTab('dashboard');
+                }
+            );
+        }
+
+        // --- At-Risk Absenteeism Detector ---
+        function computeAtRiskStudents(monthStr) {
+            const targetMonth = monthStr || getMonthString();
+            const recordedDates = Object.keys(appData.dailyRecords || {})
+                .filter(k => k.startsWith(targetMonth))
+                .sort();
+            if (recordedDates.length === 0) return [];
+
+            const activeStudents = (appData.students || [])
+                .filter(s => s.status !== 'ย้ายออก')
+                .sort((a, b) => parseInt(a.code || 0) - parseInt(b.code || 0));
+
+            const risks = [];
+            activeStudents.forEach(student => {
+                let presentOrLate = 0;
+                let totalCounted = 0;
+                let consecutiveAbsent = 0;
+                let maxStreakAtEnd = 0;
+
+                recordedDates.forEach(d => {
+                    const rec = appData.dailyRecords[d] && appData.dailyRecords[d][student.id];
+                    if (!rec || !rec.status || rec.status === 'ย้าย') return;
+                    totalCounted++;
+                    if (rec.status === 'มา' || rec.status === 'สาย') {
+                        presentOrLate++;
+                        consecutiveAbsent = 0;
+                    } else if (rec.status === 'ขาด') {
+                        consecutiveAbsent++;
+                    } else {
+                        consecutiveAbsent = 0;
+                    }
+                });
+                maxStreakAtEnd = consecutiveAbsent;
+
+                const pct = totalCounted > 0 ? (presentOrLate / totalCounted) * 100 : 100;
+                const reasons = [];
+                if (maxStreakAtEnd >= 3) reasons.push(`ขาดติดกัน ${maxStreakAtEnd} วัน`);
+                if (totalCounted >= 3 && pct < 80) reasons.push(`มาเรียน ${pct.toFixed(1)}% (< 80%)`);
+
+                if (reasons.length > 0) {
+                    risks.push({ student, reasons, pct, consecutiveAbsent: maxStreakAtEnd });
+                }
+            });
+            return risks;
+        }
+
+        function renderAtRiskCard() {
+            const card = document.getElementById('dash-risk-card');
+            const list = document.getElementById('dash-risk-list');
+            const badge = document.getElementById('dash-risk-count');
+            if (!card || !list) return;
+
+            const risks = computeAtRiskStudents(getMonthString());
+            if (risks.length === 0) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            card.classList.remove('hidden');
+            if (badge) badge.innerText = `${risks.length} คน`;
+            list.innerHTML = risks.map(({ student, reasons }) => `
+                <li class="p-3.5 bg-white rounded-2xl border border-rose-100 shadow-xs flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="font-bold text-slate-800 text-sm truncate">${String(student.code || '').padStart(2, '0')}. ${escapeHtml(student.name)}</div>
+                        <div class="flex flex-wrap gap-1 mt-1">
+                            ${reasons.map(r => `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200">${escapeHtml(r)}</span>`).join('')}
+                        </div>
+                    </div>
+                    ${student.parentPhone ? `
+                        <a href="tel:${encodeURIComponent(student.parentPhone)}" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-500 text-emerald-700 hover:text-white border border-emerald-200 rounded-xl text-xs font-bold transition-colors whitespace-nowrap flex items-center gap-1" title="โทรหาผู้ปกครอง: ${escapeHtml(student.parentName || '')}">
+                            <i class="fas fa-phone"></i> โทร
+                        </a>
+                    ` : '<span class="text-[11px] text-slate-400">ไม่มีเบอร์</span>'}
+                </li>
+            `).join('');
+        }
+
         // --- Module 0: Dashboard ---
         function renderDashboard() {
             const today = getTodayString();
@@ -1602,6 +2168,8 @@
             if(!isTodayHoliday && absentCount === 0 && appData.dailyRecords && appData.dailyRecords[today]) {
                 absentList.innerHTML = `<li class="text-sm text-emerald-600 font-bold p-4 bg-emerald-50 rounded-2xl border border-emerald-100 flex items-center justify-center gap-2"><i class="fas fa-check-circle"></i> วันนี้นักเรียนมาครบทุกคน</li>`;
             }
+
+            renderAtRiskCard();
         }
 
         // --- Module 1: Daily Attendance ---
@@ -1987,6 +2555,122 @@
             return canvas.toDataURL('image/jpeg', 0.80);
         }
 
+        function dataUrlToBlob(dataUrl) {
+            const parts = dataUrl.split(',');
+            const mimeMatch = parts[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+            const bin = atob(parts[1]);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            return new Blob([arr], { type: mime });
+        }
+
+        async function uploadDocToSupabaseStorage(dataUrl, studentId, type) {
+            if (!supabaseClient || !dataUrl || !dataUrl.startsWith('data:')) {
+                return { url: dataUrl, storage: false };
+            }
+            try {
+                const safeId = String(studentId || Date.now()).replace(/[^a-zA-Z0-9_-]/g, '');
+                const filePath = `students/${safeId}/${type}.jpg`;
+                const blob = dataUrlToBlob(dataUrl);
+                const { error } = await supabaseClient.storage
+                    .from(STORAGE_BUCKET)
+                    .upload(filePath, blob, { contentType: 'image/jpeg', upsert: true });
+                if (error) throw error;
+                const { data: pubData } = supabaseClient.storage
+                    .from(STORAGE_BUCKET)
+                    .getPublicUrl(filePath);
+                if (pubData && pubData.publicUrl) {
+                    return { url: `${pubData.publicUrl}?t=${Date.now()}`, storage: true };
+                }
+            } catch (err) {
+                console.warn('Supabase Storage upload fallback to Base64:', err.message || err);
+            }
+            return { url: dataUrl, storage: false };
+        }
+
+        function getStorageStats() {
+            const jsonBytes = new Blob([JSON.stringify(appData)]).size;
+            let base64Count = 0;
+            let storageCount = 0;
+            (appData.students || []).forEach(s => {
+                ['docIdCard', 'docHouseReg'].forEach(f => {
+                    if (!s[f]) return;
+                    if (s[f].startsWith('data:')) base64Count++;
+                    else if (s[f].startsWith('http')) storageCount++;
+                });
+            });
+            return { jsonKB: (jsonBytes / 1024).toFixed(1), base64Count, storageCount };
+        }
+
+        async function migrateDocsToSupabaseStorage() {
+            if (!supabaseClient) {
+                showConfirm('ออฟไลน์', 'กรุณาเชื่อมต่ออินเทอร์เน็ตก่อนย้ายเอกสารขึ้น Storage', null);
+                document.getElementById('confirm-cancel')?.classList.add('hidden');
+                return;
+            }
+            const stats = getStorageStats();
+            if (stats.base64Count === 0) {
+                showConfirm('เรียบร้อยแล้ว', `ไม่มีภาพ Base64 ค้างอยู่ (อยู่บน Storage แล้ว ${stats.storageCount} ไฟล์ • ขนาดข้อมูล ${stats.jsonKB} KB)`, null);
+                document.getElementById('confirm-cancel')?.classList.add('hidden');
+                return;
+            }
+
+            let migrated = 0;
+            let failed = 0;
+            for (const s of (appData.students || [])) {
+                for (const [field, docType] of [['docIdCard', 'idcard'], ['docHouseReg', 'housereg']]) {
+                    if (s[field] && s[field].startsWith('data:')) {
+                        const res = await uploadDocToSupabaseStorage(s[field], s.id, docType);
+                        if (res.storage) {
+                            s[field] = res.url;
+                            migrated++;
+                        } else {
+                            failed++;
+                        }
+                    }
+                }
+            }
+
+            if (migrated > 0) {
+                await saveData({ immediate: true });
+                loadSettings();
+                const after = getStorageStats();
+                showConfirm('ย้ายขึ้น Storage สำเร็จ!', `ย้ายเอกสารขึ้น Supabase Storage แล้ว ${migrated} ไฟล์ ขนาดฐานข้อมูลลดลงจาก ${stats.jsonKB} KB เหลือ ${after.jsonKB} KB!`, null);
+                document.getElementById('confirm-cancel')?.classList.add('hidden');
+            } else {
+                showConfirm('ยังไม่ได้สร้าง Bucket', 'ไม่พบ Bucket "student-docs" บน Supabase กรุณากดปุ่ม "คัดลอก SQL สร้าง Bucket" แล้วนำไปกด Run ในหน้า Supabase -> SQL Editor ก่อนครับ', null);
+                document.getElementById('confirm-cancel')?.classList.add('hidden');
+            }
+        }
+
+        function copyStorageBucketSql() {
+            const sql = `-- สร้าง Storage Bucket สำหรับเก็บภาพเอกสารนักเรียน (รันครั้งเดียวใน Supabase SQL Editor)
+insert into storage.buckets (id, name, public)
+values ('student-docs', 'student-docs', true)
+on conflict (id) do nothing;
+
+create policy "Allow public read student-docs" on storage.objects
+for select using (bucket_id = 'student-docs');
+
+create policy "Allow anon upload student-docs" on storage.objects
+for insert with check (bucket_id = 'student-docs');
+
+create policy "Allow anon update student-docs" on storage.objects
+for update using (bucket_id = 'student-docs');
+
+create policy "Allow anon delete student-docs" on storage.objects
+for delete using (bucket_id = 'student-docs');`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(sql).then(() => {
+                    showConfirm('คัดลอก SQL แล้ว', 'คัดลอกโค้ด SQL สร้าง Bucket "student-docs" แล้ว นำไปวางแล้วกด Run ใน Supabase -> SQL Editor ได้เลยครับ', null);
+                    document.getElementById('confirm-cancel')?.classList.add('hidden');
+                });
+            } else {
+                prompt('คัดลอก SQL ด้านล่างไปวางใน Supabase SQL Editor:', sql);
+            }
+        }
+
         async function handleDocumentUpload(fileInput, type) {
             if (!fileInput.files || !fileInput.files[0]) return;
             const file = fileInput.files[0];
@@ -2006,7 +2690,10 @@
                 } else {
                     finalDataUrl = await compressImage(file, 1280, 0.72);
                 }
-                setDocPreview(type, finalDataUrl);
+                const studentId = document.getElementById('student-id')?.value || ('tmp_' + Date.now());
+                if (badge) badge.innerText = 'กำลังอัปโหลด...';
+                const uploaded = await uploadDocToSupabaseStorage(finalDataUrl, studentId, type);
+                setDocPreview(type, uploaded.url);
             } catch (err) {
                 console.error('Error processing document upload:', err);
                 showConfirm('เกิดข้อผิดพลาด', (err && err.message) ? err.message : 'ไม่สามารถประมวลผลไฟล์ได้ กรุณาลองใหม่อีกครั้ง', null);
@@ -2015,18 +2702,31 @@
             }
         }
 
-        function downloadDocument(dataUrl, fileName) {
+        async function downloadDocument(dataUrl, fileName) {
             if (!dataUrl) {
                 showConfirm('ไม่พบเอกสาร', 'ยังไม่มีการอัปโหลดเอกสารนี้', null);
                 document.getElementById('confirm-cancel')?.classList.add('hidden');
                 return;
             }
-            const a = document.createElement('a');
-            a.href = dataUrl;
-            a.download = fileName || 'document.jpg';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
+            try {
+                let href = dataUrl;
+                let revokeLater = false;
+                if (dataUrl.startsWith('http')) {
+                    const resp = await fetch(dataUrl);
+                    const blob = await resp.blob();
+                    href = URL.createObjectURL(blob);
+                    revokeLater = true;
+                }
+                const a = document.createElement('a');
+                a.href = href;
+                a.download = fileName || 'document.jpg';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                if (revokeLater) setTimeout(() => URL.revokeObjectURL(href), 1500);
+            } catch (e) {
+                window.open(dataUrl, '_blank');
+            }
         }
 
         function downloadStudentDocument(studentId, type) {
@@ -2067,6 +2767,7 @@
 
             // Draw Document Image centered on A4 with aspect ratio preservation
             const docImg = new Image();
+            docImg.crossOrigin = 'anonymous';
             docImg.onload = () => {
                 const margin = 60;
                 const maxW = canvas.width - (margin * 2);
@@ -3086,6 +3787,150 @@
             }
         };
 
+        window.toggleReportColumn = function(type, dateKey) {
+            const activeStudents = (appData.students || []).filter(s => s.status !== 'ย้ายออก');
+            if (activeStudents.length === 0) return;
+
+            if (!appData.dailyRecords[dateKey]) appData.dailyRecords[dateKey] = {};
+            const dayRec = appData.dailyRecords[dateKey];
+
+            if (type === 'attendance') {
+                const allPresent = activeStudents.every(s => dayRec[s.id] && dayRec[s.id].status === 'มา');
+                activeStudents.forEach(s => {
+                    if (allPresent) {
+                        if (dayRec[s.id]) {
+                            dayRec[s.id].status = '';
+                            if (!dayRec[s.id].milk && !dayRec[s.id].brush) delete dayRec[s.id];
+                        }
+                    } else {
+                        if (!dayRec[s.id]) dayRec[s.id] = { status: 'มา', milk: false, brush: false };
+                        else dayRec[s.id].status = 'มา';
+                    }
+                });
+            } else if (type === 'milk' || type === 'brush') {
+                const eligible = activeStudents.filter(s => !(dayRec[s.id] && (dayRec[s.id].status === 'ขาด' || dayRec[s.id].status === 'ลา')));
+                const allChecked = eligible.length > 0 && eligible.every(s => dayRec[s.id] && dayRec[s.id][type]);
+                eligible.forEach(s => {
+                    if (!dayRec[s.id]) dayRec[s.id] = { status: 'มา', milk: false, brush: false };
+                    dayRec[s.id][type] = !allChecked;
+                    if (!allChecked && !dayRec[s.id].status) dayRec[s.id].status = 'มา';
+                    if (dayRec[s.id].status === '' && !dayRec[s.id].milk && !dayRec[s.id].brush) delete dayRec[s.id];
+                });
+            }
+
+            if (Object.keys(dayRec).length === 0) {
+                delete appData.dailyRecords[dateKey];
+            }
+            saveData();
+            generateReport(true);
+        };
+
+        function toggleReportMonthVisibility() {
+            const type = document.getElementById('report-type')?.value || 'attendance';
+            const wrap = document.getElementById('report-month-wrapper');
+            if (!wrap) return;
+            const isSummary = type === 'summary_term1' || type === 'summary_term2' || type === 'summary_year';
+            wrap.classList.toggle('opacity-40', isSummary);
+            wrap.classList.toggle('pointer-events-none', isSummary);
+        }
+
+        function computeTermSummary(scope) {
+            const s = appData.settings || {};
+            const yearAD = (parseInt(s.year, 10) || (new Date().getFullYear() + 543)) - 543;
+            const ranges = [];
+            if (scope === 'summary_term1') {
+                ranges.push({ start: s.term1Start || `${yearAD}-05-01`, end: s.term1End || `${yearAD}-10-31` });
+            } else if (scope === 'summary_term2') {
+                ranges.push({ start: s.term2Start || `${yearAD}-11-01`, end: s.term2End || `${yearAD + 1}-03-31` });
+            } else {
+                ranges.push({ start: s.term1Start || `${yearAD}-05-01`, end: s.term1End || `${yearAD}-10-31` });
+                ranges.push({ start: s.term2Start || `${yearAD}-11-01`, end: s.term2End || `${yearAD + 1}-03-31` });
+            }
+
+            const holidayMap = new Map((appData.holidays || []).map(h => [h.date, h]));
+            const dateKeys = [];
+            let totalWorkingDays = 0;
+
+            ranges.forEach(({ start, end }) => {
+                if (!start || !end || start > end) return;
+                const [sy, sm, sd] = start.split('-').map(Number);
+                const [ey, em, ed] = end.split('-').map(Number);
+                const cur = new Date(sy, sm - 1, sd);
+                const endObj = new Date(ey, em - 1, ed);
+                let guard = 0;
+                while (cur <= endObj && guard++ < 400) {
+                    const key = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+                    dateKeys.push(key);
+                    const dow = cur.getDay();
+                    const isWeekend = dow === 0 || dow === 6;
+                    const hObj = holidayMap.get(key);
+                    const isHoliday = Boolean(hObj && !hObj.isMakeup);
+                    const isMakeup = Boolean(hObj && hObj.isMakeup);
+                    if ((!isWeekend && !isHoliday) || isMakeup) totalWorkingDays++;
+                    cur.setDate(cur.getDate() + 1);
+                }
+            });
+
+            const recordedDaysCount = dateKeys.filter(k => appData.dailyRecords && appData.dailyRecords[k] && Object.keys(appData.dailyRecords[k]).length > 0).length;
+            const students = [...(appData.students || [])].sort((a, b) => parseInt(a.code || 0) - parseInt(b.code || 0));
+
+            const rows = students.map(student => {
+                let present = 0, late = 0, leave = 0, absent = 0, milk = 0, brush = 0;
+                dateKeys.forEach(k => {
+                    const rec = appData.dailyRecords && appData.dailyRecords[k] && appData.dailyRecords[k][student.id];
+                    if (!rec) return;
+                    if (rec.status === 'มา') present++;
+                    else if (rec.status === 'สาย') late++;
+                    else if (rec.status === 'ลา') leave++;
+                    else if (rec.status === 'ขาด') absent++;
+                    if (rec.milk) milk++;
+                    if (rec.brush) brush++;
+                });
+                const denom = recordedDaysCount > 0 ? recordedDaysCount : totalWorkingDays;
+                const pct = denom > 0 ? ((present + late) / denom) * 100 : 0;
+                return { student, present, late, leave, absent, milk, brush, pct };
+            });
+
+            return { ranges, totalWorkingDays, recordedDaysCount, rows };
+        }
+
+        function exportReportToExcel() {
+            const table = document.querySelector('#report-content table');
+            if (!table) {
+                showConfirm('ยังไม่มีรายงาน', 'กรุณากด "สร้างรายงาน" ก่อนส่งออกเป็นไฟล์ Excel', null);
+                document.getElementById('confirm-cancel')?.classList.add('hidden');
+                return;
+            }
+            const typeEl = document.getElementById('report-type');
+            const typeName = typeEl ? typeEl.options[typeEl.selectedIndex].text.replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_-]+/g, '_') : 'report';
+            const monthStr = document.getElementById('report-month')?.value || getTodayString();
+
+            const csvRows = [];
+            table.querySelectorAll('tr').forEach(tr => {
+                const cells = [];
+                tr.querySelectorAll('th, td').forEach(cell => {
+                    const text = (cell.innerText || '').replace(/\r?\n/g, ' ').trim();
+                    const escaped = '"' + text.replace(/"/g, '""') + '"';
+                    cells.push(escaped);
+                    const span = parseInt(cell.getAttribute('colspan') || '1', 10);
+                    for (let i = 1; i < span; i++) cells.push('""');
+                });
+                if (cells.length > 0) csvRows.push(cells.join(','));
+            });
+
+            // UTF-8 BOM ensures Thai characters display perfectly in Microsoft Excel
+            const csvContent = '\uFEFF' + csvRows.join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SmartClass_${typeName}_${monthStr}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
         window.toggleReportCell = function(type, dateKey, studentId) {
             const student = appData.students.find(s => s.id === studentId);
             if(student && student.status === 'ย้ายออก') {
@@ -3191,17 +4036,24 @@
             const contentDiv = document.getElementById('report-content');
             const signDiv = document.getElementById('report-signatures');
             const btnPrint = document.getElementById('btn-print');
+            const btnExcel = document.getElementById('btn-export-excel');
 
             printArea.classList.remove('hidden');
             btnPrint.classList.remove('hidden');
+            if (btnExcel) btnExcel.classList.remove('hidden');
 
             const finalReportLogo = appData.settings.logo || './logo/logo.png';
             let logoHTML = `<img src="${finalReportLogo}" alt="Logo" class="h-20 w-20 object-contain mx-auto mb-3">`;
+            const isSummaryReport = type === 'summary_term1' || type === 'summary_term2' || type === 'summary_year';
+            const cleanTypeName = typeName.replace(/^📊\s*/, '');
+            const subHeading = isSummaryReport
+                ? `${escapeHtml(cleanTypeName)} ปีการศึกษา ${escapeHtml(appData.settings.year)}`
+                : `${escapeHtml(cleanTypeName)} ประจำเดือน ${escapeHtml(getThaiMonthYear(monthStr))}`;
 
             headerDiv.innerHTML = `
                 ${logoHTML}
                 <h2 class="text-xl font-bold mb-1">${escapeHtml(appData.settings.schoolName)}</h2>
-                <h3 class="text-lg font-medium mb-1">${escapeHtml(typeName)} ประจำเดือน ${escapeHtml(getThaiMonthYear(monthStr))}</h3>
+                <h3 class="text-lg font-medium mb-1">${subHeading}</h3>
                 <p class="text-sm text-gray-600">ชั้นเรียน: ${escapeHtml(appData.settings.room)} | ปีการศึกษา: ${escapeHtml(appData.settings.year)}</p>
             `;
 
@@ -3257,8 +4109,8 @@
                 }
                 tableHTML += `</tr><tr>`;
 
-                dayMeta.forEach(({ d, bgClass }) => {
-                    tableHTML += `<th class="border border-gray-400 p-0.5 w-5 ${bgClass}" ${bgClass ? 'style="background-color: #d1d5db !important;"' : ''}>${d}</th>`;
+                dayMeta.forEach(({ d, dateKey, bgClass }) => {
+                    tableHTML += `<th onclick="toggleReportColumn('${type}', '${dateKey}')" title="คลิกเพื่อติ๊ก/ล้างทั้งคอลัมน์วันที่ ${d}" class="border border-gray-400 p-0.5 w-5 cursor-pointer hover:bg-indigo-200 transition-colors ${bgClass}" ${bgClass ? 'style="background-color: #d1d5db !important;"' : ''}>${d}</th>`;
                 });
 
                 if(type === 'attendance') {
@@ -3505,6 +4357,64 @@
                 </div>`;
             }
 
+            if (type === 'summary_term1' || type === 'summary_term2' || type === 'summary_year') {
+                const summary = computeTermSummary(type);
+                const rangeDesc = summary.ranges.map(r => `${getThaiDate(r.start)} – ${getThaiDate(r.end)}`).join(' และ ');
+                tableHTML = `
+                    <div class="mb-2 text-xs text-slate-600 flex flex-wrap justify-between gap-2">
+                        <span><strong>ช่วงวันที่ประมวลผล:</strong> ${escapeHtml(rangeDesc)}</span>
+                        <span><strong>วันเปิดทำการ:</strong> ${summary.totalWorkingDays} วัน (บันทึกแล้ว ${summary.recordedDaysCount} วัน)</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                    <table class="w-full text-xs border-collapse border border-gray-400">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="border border-gray-400 p-2 w-10">ที่</th>
+                                <th class="border border-gray-400 p-2 text-left">ชื่อ-สกุล</th>
+                                <th class="border border-gray-400 p-2 w-14 bg-green-50">มา</th>
+                                <th class="border border-gray-400 p-2 w-14 bg-orange-50">สาย</th>
+                                <th class="border border-gray-400 p-2 w-14 bg-blue-50">ลา</th>
+                                <th class="border border-gray-400 p-2 w-14 bg-red-50">ขาด</th>
+                                <th class="border border-gray-400 p-2 w-14 bg-blue-100">ดื่มนม</th>
+                                <th class="border border-gray-400 p-2 w-14 bg-teal-100">แปรงฟัน</th>
+                                <th class="border border-gray-400 p-2 w-20 bg-gray-200">% เวลาเรียน</th>
+                                <th class="border border-gray-400 p-2 w-28">สถานะสิทธิ์สอบ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${summary.rows.map(({ student, present, late, leave, absent, milk, brush, pct }) => {
+                                const isTransferred = student.status === 'ย้ายออก';
+                                const nameDisp = `${escapeHtml(student.name)} ${isTransferred ? '<span class="text-xs text-amber-600 font-bold ml-1">(ย้ายออก)</span>' : ''}`;
+                                const pctDisp = isTransferred ? '-' : (summary.recordedDaysCount > 0 ? `${pct.toFixed(1)}%` : '-');
+                                const statusBadge = isTransferred
+                                    ? '<span class="text-slate-400">ย้ายออก</span>'
+                                    : (summary.recordedDaysCount === 0
+                                        ? '<span class="text-slate-400">-</span>'
+                                        : (pct < 80
+                                            ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">⚠️ เสี่ยง มส.</span>'
+                                            : '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">ปกติ (มีสิทธิ์สอบ)</span>'));
+                                return `
+                                    <tr>
+                                        <td class="border border-gray-400 p-1.5 text-center">${escapeHtml(student.code)}</td>
+                                        <td class="border border-gray-400 p-1.5 text-left whitespace-nowrap">${nameDisp}</td>
+                                        <td class="border border-gray-400 p-1.5 text-center bg-green-50 font-bold">${present}</td>
+                                        <td class="border border-gray-400 p-1.5 text-center bg-orange-50">${late}</td>
+                                        <td class="border border-gray-400 p-1.5 text-center bg-blue-50">${leave}</td>
+                                        <td class="border border-gray-400 p-1.5 text-center bg-red-50">${absent}</td>
+                                        <td class="border border-gray-400 p-1.5 text-center bg-blue-100 text-blue-700">${milk}</td>
+                                        <td class="border border-gray-400 p-1.5 text-center bg-teal-100 text-teal-700">${brush}</td>
+                                        <td class="border border-gray-400 p-1.5 text-center font-bold bg-gray-100">${pctDisp}</td>
+                                        <td class="border border-gray-400 p-1.5 text-center">${statusBadge}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                    </div>
+                    <p class="mt-2 text-[11px] text-gray-600">*เกณฑ์เวลาเรียนขั้นต่ำ 80% คิดจากจำนวนวันที่มีการบันทึกจริงในช่วงภาคเรียน (${summary.recordedDaysCount} วัน)</p>
+                `;
+            }
+
             contentDiv.innerHTML = tableHTML;
 
             const signs = appData.settings.signers;
@@ -3564,6 +4474,27 @@
             document.getElementById('sidebar-school-name').innerText = appData.settings.schoolName || 'โรงเรียนตัวอย่าง';
 
             updateLogoPreviews(tempLogoData);
+
+            // Update PIN Lock UI status
+            const hasPin = Boolean(appData.settings && appData.settings.pinHash);
+            const pinBadge = document.getElementById('pin-status-badge');
+            const disablePinBtn = document.getElementById('btn-disable-pin');
+            const navLock = document.getElementById('nav-lock');
+            if (pinBadge) {
+                pinBadge.innerText = hasPin ? '🔒 เปิดใช้งานแล้ว' : 'ยังไม่ได้ตั้งค่า';
+                pinBadge.className = hasPin
+                    ? 'text-xs px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-700'
+                    : 'text-xs px-2.5 py-1 rounded-full font-bold bg-slate-100 text-slate-500';
+            }
+            if (disablePinBtn) disablePinBtn.classList.toggle('hidden', !hasPin);
+            if (navLock) navLock.classList.toggle('hidden', !hasPin);
+
+            // Update Storage stats badge
+            const storageBadge = document.getElementById('storage-stats-badge');
+            if (storageBadge) {
+                const st = getStorageStats();
+                storageBadge.innerText = `ข้อมูล ${st.jsonKB} KB • Storage ${st.storageCount} • Base64 ${st.base64Count}`;
+            }
         }
 
         function handleLogoUpload(e) {
@@ -3632,6 +4563,7 @@
         function saveSettings(e) {
             e.preventDefault();
             const prevSyncedYears = (appData.settings && appData.settings.syncedHolidayYears) ? appData.settings.syncedHolidayYears : [];
+            const prevPinHash = (appData.settings && appData.settings.pinHash) ? appData.settings.pinHash : '';
             appData.settings = {
                 schoolName: document.getElementById('set-school').value,
                 room: document.getElementById('set-room').value,
@@ -3642,6 +4574,7 @@
                 term2End: document.getElementById('set-term2-end').value,
                 logo: tempLogoData,
                 syncedHolidayYears: prevSyncedYears,
+                pinHash: prevPinHash,
                 signers: [
                     document.getElementById('set-sign1').value,
                     document.getElementById('set-sign2').value,
@@ -3729,8 +4662,14 @@
             const dbox = document.getElementById('confirm-dialog');
             if(dbox) observer.observe(dbox, { attributes: true, attributeFilter: ['class'] });
 
-            // Keyboard accessibility: press Escape to close open modals
+            // Keyboard accessibility: PIN keypad input + Escape to close open modals
             document.addEventListener('keydown', (e) => {
+                const pinOverlay = document.getElementById('pin-lock-overlay');
+                if (pinOverlay && !pinOverlay.classList.contains('hidden')) {
+                    if (/^[0-9]$/.test(e.key)) { enterPinDigit(e.key); e.preventDefault(); }
+                    else if (e.key === 'Backspace') { backspacePinDigit(); e.preventDefault(); }
+                    return;
+                }
                 if (e.key !== 'Escape') return;
                 const docModal = document.getElementById('doc-viewer-modal');
                 if (docModal && !docModal.classList.contains('hidden')) { closeDocumentViewer(); return; }
